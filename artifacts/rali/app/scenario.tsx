@@ -16,9 +16,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import colors from "@/constants/colors";
-import { useApp } from "@/context/AppContext";
+import { useApp, UserLevel } from "@/context/AppContext";
 import { SCENARIOS, CATEGORIES, ScenarioOption } from "@/data/scenarios";
 import { TimeTravelGraph } from "@/components/TimeTravelGraph";
+import { LevelUpModal } from "@/components/LevelUpModal";
 
 type Stage = "scenario" | "feedback" | "timetravel";
 
@@ -30,6 +31,7 @@ export default function ScenarioScreen() {
   const scenario = SCENARIOS.find((s) => s.id === id);
   const [stage, setStage] = useState<Stage>("scenario");
   const [chosen, setChosen] = useState<ScenarioOption | null>(null);
+  const [leveledUpTo, setLeveledUpTo] = useState<UserLevel | null>(null);
 
   if (!scenario) {
     return (
@@ -55,7 +57,8 @@ export default function ScenarioScreen() {
         : Haptics.ImpactFeedbackStyle.Light
     );
 
-    addXP(option.xpReward);
+    const newLevel = addXP(option.xpReward);
+    if (newLevel) setLeveledUpTo(newLevel);
     addCoins(option.coinReward);
 
     const amountSaved = isSmart
@@ -94,6 +97,11 @@ export default function ScenarioScreen() {
         { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 },
       ]}
     >
+      <LevelUpModal
+        visible={!!leveledUpTo}
+        newLevel={leveledUpTo ?? "intermediate"}
+        onClose={() => setLeveledUpTo(null)}
+      />
       {/* Header */}
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>

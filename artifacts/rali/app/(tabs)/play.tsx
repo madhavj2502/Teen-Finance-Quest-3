@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -11,30 +12,62 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, {
+  FadeInDown,
+  ZoomIn,
+} from "react-native-reanimated";
 import colors from "@/constants/colors";
 import { useApp } from "@/context/AppContext";
 import { SCENARIOS, CATEGORIES } from "@/data/scenarios";
 import { CHALLENGES } from "@/data/challenges";
 import { SpinWheel } from "@/components/SpinWheel";
+import { LevelUpModal } from "@/components/LevelUpModal";
 
 const TOP_INSET = Platform.OS === "web" ? 67 : 0;
 const BOTTOM_INSET = Platform.OS === "web" ? 84 : 0;
 
-type PlayTab = "scenarios" | "challenges" | "spin";
+type PlayTab = "path" | "challenges" | "spin";
+
+// Group scenarios by level
+const BEGINNER_SCENARIOS = SCENARIOS.filter((s) => s.level === "beginner");
+const INTERMEDIATE_SCENARIOS = SCENARIOS.filter((s) => s.level === "intermediate");
+const ADVANCED_SCENARIOS = SCENARIOS.filter((s) => s.level === "advanced");
+
+const UNIT_CONFIG = {
+  beginner: {
+    color: colors.light.neonGreen,
+    bgColor: "#58CC0222",
+    borderColor: "#58CC02",
+    label: "Unit 1",
+    title: "Money Basics",
+    subtitle: "Food, UPI & everyday decisions",
+    icon: "🌱",
+  },
+  intermediate: {
+    color: colors.light.cyan,
+    bgColor: "#1CB0F622",
+    borderColor: "#1CB0F6",
+    label: "Unit 2",
+    title: "Smart Spender",
+    subtitle: "Shopping, habits & subscriptions",
+    icon: "💡",
+  },
+  advanced: {
+    color: colors.light.gold,
+    bgColor: "#FFD70022",
+    borderColor: "#FFD700",
+    label: "Unit 3",
+    title: "Finance Pro",
+    subtitle: "Investing, trading & side hustles",
+    icon: "🚀",
+  },
+};
 
 export default function PlayScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, addCoins, addXP } = useApp();
-  const [activeTab, setActiveTab] = useState<PlayTab>("scenarios");
+  const { profile, addCoins, addXP, completeChallenge, levelUpPending, clearLevelUp } = useApp();
+  const [activeTab, setActiveTab] = useState<PlayTab>("path");
   const [spunToday, setSpunToday] = useState(false);
-
-  const allScenarios = SCENARIOS.filter(
-    (s) =>
-      s.level === profile.level ||
-      (profile.level !== "beginner") ||
-      s.level === "beginner"
-  );
 
   const handleSpinReward = (coins: number, xp: number) => {
     if (coins > 0) addCoins(coins);
@@ -42,11 +75,42 @@ export default function PlayScreen() {
     setSpunToday(true);
   };
 
+  const handleCompleteChallenge = (challenge: typeof CHALLENGES[0]) => {
+    if (profile.completedChallenges?.includes(challenge.id)) return;
+    Alert.alert(
+      `Complete "${challenge.title}"?`,
+      `Did you complete this challenge? You'll earn +${challenge.xpReward} XP and +${challenge.coinReward} coins!`,
+      [
+        { text: "Not yet", style: "cancel" },
+        {
+          text: "Yes, I did it!",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            completeChallenge(challenge.id, challenge.xpReward, challenge.coinReward);
+          },
+        },
+      ]
+    );
+  };
+
   const topPaddingTotal = insets.top + TOP_INSET + 16;
-  const bottomPaddingTotal = insets.bottom + BOTTOM_INSET + 16;
+  const bottomPaddingTotal = insets.bottom + BOTTOM_INSET + 20;
+
+  const isLevelLocked = (level: "beginner" | "intermediate" | "advanced") => {
+    if (level === "beginner") return false;
+    if (level === "intermediate") return profile.level === "beginner";
+    if (level === "advanced") return profile.level !== "advanced";
+    return true;
+  };
 
   return (
     <View style={styles.container}>
+      <LevelUpModal
+        visible={!!levelUpPending}
+        newLevel={levelUpPending ?? "intermediate"}
+        onClose={clearLevelUp}
+      />
+
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -55,138 +119,238 @@ export default function PlayScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.screenTitle}>Play & Learn</Text>
-        <Text style={styles.screenSub}>
-          Make decisions. See consequences. Level up.
-        </Text>
 
-        {/* Tab Bar */}
+        {/* Tab Bar — Duolingo style pill */}
         <View style={styles.tabBar}>
-          {(["scenarios", "challenges", "spin"] as PlayTab[]).map((tab) => (
+          {([
+            { id: "path", label: "Path" },
+            { id: "challenges", label: "Challenges" },
+            { id: "spin", label: "Spin" },
+          ] as { id: PlayTab; label: string }[]).map((tab) => (
             <Pressable
-              key={tab}
-              style={[styles.tabBtn, activeTab === tab && styles.tabBtnActive]}
-              onPress={() => setActiveTab(tab)}
+              key={tab.id}
+              style={[styles.tabBtn, activeTab === tab.id && styles.tabBtnActive]}
+              onPress={() => setActiveTab(tab.id)}
             >
               <Text
                 style={[
                   styles.tabText,
-                  activeTab === tab && styles.tabTextActive,
+                  activeTab === tab.id && styles.tabTextActive,
                 ]}
               >
-                {tab === "scenarios" ? "Scenarios" : tab === "challenges" ? "Challenges" : "Spin"}
+                {tab.label}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        {/* Scenarios Tab */}
-        {activeTab === "scenarios" && (
-          <Animated.View entering={FadeInDown} style={styles.tabContent}>
-            <Text style={styles.sectionLabel}>
-              {profile.level === "beginner" && "Beginner — Build your basics"}
-              {profile.level === "intermediate" && "Intermediate — Getting smart"}
-              {profile.level === "advanced" && "Advanced — Big moves"}
-            </Text>
-            {SCENARIOS.map((scenario, idx) => {
-              const cat = CATEGORIES[scenario.category];
-              const isDone = profile.completedScenarios.includes(scenario.id);
-              const isLocked =
-                scenario.level === "advanced" && profile.level === "beginner";
+        {/* PATH TAB — Duolingo unit path */}
+        {activeTab === "path" && (
+          <Animated.View entering={FadeInDown} style={styles.pathContainer}>
+            {(["beginner", "intermediate", "advanced"] as const).map((lvl) => {
+              const unit = UNIT_CONFIG[lvl];
+              const scenarios =
+                lvl === "beginner"
+                  ? BEGINNER_SCENARIOS
+                  : lvl === "intermediate"
+                  ? INTERMEDIATE_SCENARIOS
+                  : ADVANCED_SCENARIOS;
+              const locked = isLevelLocked(lvl);
+              const completedInUnit = scenarios.filter((s) =>
+                profile.completedScenarios.includes(s.id)
+              ).length;
+              const unitComplete = completedInUnit === scenarios.length;
 
               return (
-                <Animated.View
-                  key={scenario.id}
-                  entering={FadeInDown.delay(idx * 50)}
-                >
-                  <Pressable
+                <View key={lvl} style={styles.unit}>
+                  {/* Unit Header */}
+                  <View
                     style={[
-                      styles.card,
-                      isDone && styles.cardDone,
-                      isLocked && styles.cardLocked,
+                      styles.unitHeader,
+                      { borderColor: unit.borderColor, backgroundColor: unit.bgColor },
+                      locked && styles.unitHeaderLocked,
                     ]}
-                    onPress={() => {
-                      if (isLocked) return;
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      router.push({
-                        pathname: "/scenario",
-                        params: { id: scenario.id },
-                      });
-                    }}
                   >
-                    <View style={[styles.cardIcon, { backgroundColor: cat.color + "22" }]}>
-                      <Text style={styles.cardIconText}>{cat.icon}</Text>
-                    </View>
-                    <View style={styles.cardBody}>
-                      <View style={styles.cardTitleRow}>
-                        <Text style={styles.cardTitle}>{scenario.title}</Text>
-                        <View style={[
-                          styles.levelBadge,
-                          { backgroundColor: getLevelColor(scenario.level) + "22" }
-                        ]}>
-                          <Text style={[styles.levelBadgeText, { color: getLevelColor(scenario.level) }]}>
-                            {scenario.level}
-                          </Text>
-                        </View>
+                    <View style={styles.unitHeaderLeft}>
+                      <Text style={styles.unitEmoji}>{unit.icon}</Text>
+                      <View>
+                        <Text style={[styles.unitLabel, { color: unit.color }, locked && styles.lockedText]}>
+                          {unit.label} {locked ? "🔒" : unitComplete ? "✓" : ""}
+                        </Text>
+                        <Text style={[styles.unitTitle, locked && styles.lockedText]}>
+                          {unit.title}
+                        </Text>
+                        <Text style={[styles.unitSub, locked && styles.lockedText]}>
+                          {unit.subtitle}
+                        </Text>
                       </View>
-                      <Text style={styles.cardDesc} numberOfLines={2}>
-                        {scenario.story}
+                    </View>
+                    <View style={styles.unitProgress}>
+                      <Text style={[styles.unitProgressText, { color: unit.color }]}>
+                        {completedInUnit}/{scenarios.length}
                       </Text>
-                      <View style={styles.cardFooter}>
-                        <Text style={styles.cardCategory}>{cat.label}</Text>
-                        {isDone ? (
-                          <View style={styles.doneChip}>
-                            <Feather name="check" size={10} color={colors.light.neonGreen} />
-                            <Text style={styles.doneChipText}>Done</Text>
-                          </View>
-                        ) : isLocked ? (
-                          <View style={styles.lockedChip}>
-                            <Feather name="lock" size={10} color={colors.light.mutedForeground} />
-                            <Text style={styles.lockedChipText}>Locked</Text>
-                          </View>
-                        ) : (
-                          <Text style={styles.xpReward}>
-                            +{scenario.options[1].xpReward} XP
-                          </Text>
-                        )}
-                      </View>
                     </View>
-                  </Pressable>
-                </Animated.View>
+                  </View>
+
+                  {/* Path nodes */}
+                  <View style={styles.pathNodes}>
+                    {/* Connector line */}
+                    <View style={[styles.connectorLine, { backgroundColor: locked ? colors.light.border : unit.color + "33" }]} />
+
+                    {scenarios.map((scenario, idx) => {
+                      const cat = CATEGORIES[scenario.category];
+                      const isDone = profile.completedScenarios.includes(scenario.id);
+                      const isActive = !locked && !isDone;
+
+                      // Alternate left/right like Duolingo
+                      const isRight = idx % 2 !== 0;
+
+                      return (
+                        <View
+                          key={scenario.id}
+                          style={[
+                            styles.nodeRow,
+                            isRight && styles.nodeRowRight,
+                          ]}
+                        >
+                          {/* Spacer for zig-zag */}
+                          {isRight && <View style={styles.nodespacer} />}
+
+                          <Animated.View
+                            entering={FadeInDown.delay(idx * 60)}
+                            style={styles.nodeWrapper}
+                          >
+                            <Pressable
+                              style={[
+                                styles.nodeBtn,
+                                isDone && styles.nodeBtnDone,
+                                isActive && { borderColor: unit.borderColor, backgroundColor: unit.bgColor },
+                                locked && styles.nodeBtnLocked,
+                              ]}
+                              onPress={() => {
+                                if (locked) return;
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                                router.push({ pathname: "/scenario", params: { id: scenario.id } });
+                              }}
+                            >
+                              {isDone ? (
+                                <Animated.View entering={ZoomIn} style={styles.doneCheckCircle}>
+                                  <Feather name="check" size={22} color="#fff" />
+                                </Animated.View>
+                              ) : locked ? (
+                                <Feather name="lock" size={22} color={colors.light.mutedForeground} />
+                              ) : (
+                                <Text style={styles.nodeEmoji}>{cat.icon}</Text>
+                              )}
+                            </Pressable>
+                            {/* Label below node */}
+                            <Text
+                              style={[
+                                styles.nodeLabel,
+                                isDone && { color: colors.light.neonGreen },
+                                locked && styles.lockedText,
+                              ]}
+                              numberOfLines={2}
+                            >
+                              {scenario.title}
+                            </Text>
+                            {!locked && !isDone && (
+                              <View style={[styles.xpPill, { backgroundColor: unit.color + "22" }]}>
+                                <Text style={[styles.xpPillText, { color: unit.color }]}>
+                                  +{scenario.options[1].xpReward} XP
+                                </Text>
+                              </View>
+                            )}
+                          </Animated.View>
+
+                          {!isRight && <View style={styles.nodespacer} />}
+                        </View>
+                      );
+                    })}
+
+                    {/* Unit complete banner */}
+                    {unitComplete && (
+                      <Animated.View entering={ZoomIn} style={[styles.unitCompleteBanner, { borderColor: unit.borderColor }]}>
+                        <Text style={styles.unitCompleteEmoji}>🏆</Text>
+                        <Text style={[styles.unitCompleteText, { color: unit.color }]}>
+                          Unit Complete!
+                        </Text>
+                      </Animated.View>
+                    )}
+                  </View>
+                </View>
               );
             })}
           </Animated.View>
         )}
 
-        {/* Challenges Tab */}
+        {/* CHALLENGES TAB */}
         {activeTab === "challenges" && (
-          <Animated.View entering={FadeInDown} style={styles.tabContent}>
+          <Animated.View entering={FadeInDown} style={styles.challengesList}>
+            <Text style={styles.challengesIntro}>
+              Complete real-life challenges to earn big XP bonuses
+            </Text>
             {CHALLENGES.map((challenge, idx) => {
-              const hasBadge = profile.badges.includes(challenge.badge);
+              const done = profile.completedChallenges?.includes(challenge.id) ?? false;
               return (
                 <Animated.View
                   key={challenge.id}
                   entering={FadeInDown.delay(idx * 60)}
                 >
-                  <View style={[styles.card, hasBadge && styles.cardDone]}>
-                    <View style={[styles.cardIcon, { backgroundColor: colors.light.cyan + "22" }]}>
-                      <Feather name="target" size={20} color={colors.light.cyan} />
-                    </View>
-                    <View style={styles.cardBody}>
-                      <Text style={styles.cardTitle}>{challenge.title}</Text>
-                      <Text style={styles.cardDesc}>{challenge.description}</Text>
-                      <View style={styles.cardFooter}>
-                        <View style={styles.rewardRow}>
-                          <Text style={styles.xpReward}>+{challenge.xpReward} XP</Text>
-                          <Text style={styles.coinReward}>+{challenge.coinReward} coins</Text>
+                  <View style={[styles.challengeCard, done && styles.challengeCardDone]}>
+                    {/* Tick or icon */}
+                    <View style={[styles.challengeIconCol, done && styles.challengeIconColDone]}>
+                      {done ? (
+                        <Animated.View entering={ZoomIn} style={styles.bigCheckCircle}>
+                          <Feather name="check" size={24} color="#fff" />
+                        </Animated.View>
+                      ) : (
+                        <View style={styles.challengeIconCircle}>
+                          <Feather name="target" size={22} color={colors.light.cyan} />
                         </View>
-                        {hasBadge ? (
-                          <View style={styles.doneChip}>
-                            <Text style={styles.doneChipText}>Completed</Text>
+                      )}
+                    </View>
+
+                    <View style={styles.challengeBody}>
+                      <View style={styles.challengeTitleRow}>
+                        <Text style={[styles.challengeTitle, done && styles.challengeTitleDone]}>
+                          {challenge.title}
+                        </Text>
+                        {done && (
+                          <View style={styles.completedBadge}>
+                            <Text style={styles.completedBadgeText}>Done!</Text>
                           </View>
-                        ) : (
-                          <Text style={styles.duration}>{challenge.duration} days</Text>
                         )}
                       </View>
+                      <Text style={styles.challengeDesc}>{challenge.description}</Text>
+
+                      {/* Duration chips */}
+                      <View style={styles.challengeMeta}>
+                        <View style={styles.metaChip}>
+                          <Feather name="clock" size={10} color={colors.light.mutedForeground} />
+                          <Text style={styles.metaChipText}>{challenge.duration} days</Text>
+                        </View>
+                        <View style={[styles.metaChip, { backgroundColor: "#7C3AED22" }]}>
+                          <Text style={[styles.metaChipText, { color: colors.light.primary }]}>
+                            +{challenge.xpReward} XP
+                          </Text>
+                        </View>
+                        <View style={[styles.metaChip, { backgroundColor: "#FFD70022" }]}>
+                          <Text style={[styles.metaChipText, { color: colors.light.gold }]}>
+                            +{challenge.coinReward} coins
+                          </Text>
+                        </View>
+                      </View>
+
+                      {!done && (
+                        <Pressable
+                          style={styles.markDoneBtn}
+                          onPress={() => handleCompleteChallenge(challenge)}
+                        >
+                          <Feather name="check-circle" size={14} color="#fff" />
+                          <Text style={styles.markDoneBtnText}>Mark as Complete</Text>
+                        </Pressable>
+                      )}
                     </View>
                   </View>
                 </Animated.View>
@@ -195,10 +359,12 @@ export default function PlayScreen() {
           </Animated.View>
         )}
 
-        {/* Spin Tab */}
+        {/* SPIN TAB */}
         {activeTab === "spin" && (
           <Animated.View entering={FadeInDown} style={styles.spinContainer}>
-            <SpinWheel onReward={handleSpinReward} canSpin={!spunToday} />
+            <View style={styles.spinCard}>
+              <SpinWheel onReward={handleSpinReward} canSpin={!spunToday} />
+            </View>
             <View style={styles.spinInfo}>
               <Feather name="info" size={14} color={colors.light.mutedForeground} />
               <Text style={styles.spinInfoText}>
@@ -212,186 +378,284 @@ export default function PlayScreen() {
   );
 }
 
-function getLevelColor(level: string) {
-  if (level === "advanced") return colors.light.gold;
-  if (level === "intermediate") return colors.light.cyan;
-  return colors.light.primary;
-}
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.light.background,
-  },
-  content: {
-    paddingHorizontal: 20,
-    gap: 16,
-  },
+  container: { flex: 1, backgroundColor: colors.light.background },
+  content: { paddingHorizontal: 20, gap: 18 },
+
   screenTitle: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
     color: colors.light.foreground,
   },
-  screenSub: {
-    fontSize: 14,
-    color: colors.light.mutedForeground,
-    fontFamily: "Inter_400Regular",
-    marginTop: -8,
-  },
+
+  // Tab bar
   tabBar: {
     flexDirection: "row",
     backgroundColor: colors.light.surface,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 4,
     gap: 4,
   },
   tabBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
     alignItems: "center",
   },
-  tabBtnActive: {
-    backgroundColor: colors.light.primary,
-  },
+  tabBtnActive: { backgroundColor: colors.light.primary },
   tabText: {
     color: colors.light.mutedForeground,
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 13,
-  },
-  tabTextActive: {
-    color: "#fff",
-  },
-  tabContent: {
-    gap: 12,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    color: colors.light.cyan,
-    fontFamily: "Inter_600SemiBold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  card: {
-    backgroundColor: colors.light.card,
-    borderRadius: colors.radius,
-    padding: 14,
-    flexDirection: "row",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.light.border,
-  },
-  cardDone: {
-    borderColor: colors.light.neonGreen + "44",
-    opacity: 0.8,
-  },
-  cardLocked: {
-    opacity: 0.5,
-  },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  cardIconText: {
-    fontSize: 20,
-  },
-  cardBody: {
-    flex: 1,
-    gap: 4,
-  },
-  cardTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: colors.light.foreground,
-    flex: 1,
-  },
-  levelBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  levelBadgeText: {
-    fontSize: 10,
     fontFamily: "Inter_700Bold",
-    textTransform: "capitalize",
+    fontSize: 13,
   },
-  cardDesc: {
-    fontSize: 12,
-    color: colors.light.mutedForeground,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 17,
-  },
-  cardFooter: {
+  tabTextActive: { color: "#fff" },
+
+  // PATH
+  pathContainer: { gap: 28 },
+  unit: { gap: 0 },
+  unitHeader: {
+    borderWidth: 2,
+    borderRadius: 18,
+    padding: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 4,
+    marginBottom: 16,
   },
-  cardCategory: {
+  unitHeaderLocked: {
+    backgroundColor: colors.light.surface2,
+    borderColor: colors.light.border,
+  },
+  unitHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  unitEmoji: { fontSize: 32 },
+  unitLabel: {
     fontSize: 11,
-    color: colors.light.mutedForeground,
-    fontFamily: "Inter_500Medium",
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 1,
+    textTransform: "uppercase",
   },
-  doneChip: {
+  unitTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+    marginTop: 1,
+  },
+  unitSub: {
+    fontSize: 12,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    marginTop: 2,
+  },
+  unitProgress: { alignItems: "center" },
+  unitProgressText: { fontSize: 18, fontFamily: "Inter_700Bold" },
+
+  pathNodes: { position: "relative", paddingBottom: 8, gap: 10 },
+  connectorLine: {
+    position: "absolute",
+    left: "50%",
+    top: 0,
+    bottom: 0,
+    width: 3,
+    marginLeft: -1.5,
+    borderRadius: 2,
+  },
+
+  nodeRow: {
     flexDirection: "row",
+    justifyContent: "flex-start",
+    alignItems: "flex-start",
+    paddingHorizontal: 8,
+  },
+  nodeRowRight: { justifyContent: "flex-end" },
+  nodespacer: { flex: 1 },
+
+  nodeWrapper: {
     alignItems: "center",
-    gap: 3,
-    backgroundColor: colors.light.neonGreen + "22",
+    width: 110,
+    gap: 6,
+    zIndex: 2,
+  },
+  nodeBtn: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 3,
+    borderColor: colors.light.border,
+    backgroundColor: colors.light.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    // Duolingo 3D bottom shadow
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 6,
+  },
+  nodeBtnDone: {
+    borderColor: colors.light.neonGreen,
+    backgroundColor: colors.light.neonGreen,
+  },
+  nodeBtnLocked: {
+    borderColor: colors.light.border,
+    backgroundColor: colors.light.surface2,
+    opacity: 0.6,
+  },
+  nodeEmoji: { fontSize: 28 },
+  doneCheckCircle: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  nodeLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: colors.light.foreground,
+    textAlign: "center",
+    maxWidth: 110,
+  },
+  xpPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 10,
   },
-  doneChipText: {
-    fontSize: 10,
-    color: colors.light.neonGreen,
-    fontFamily: "Inter_600SemiBold",
-  },
-  lockedChip: {
+  xpPillText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+
+  lockedText: { color: colors.light.mutedForeground },
+
+  unitCompleteBanner: {
+    alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+    borderWidth: 2,
+    backgroundColor: colors.light.surface,
+    marginTop: 8,
+    zIndex: 2,
+  },
+  unitCompleteEmoji: { fontSize: 20 },
+  unitCompleteText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+
+  // CHALLENGES
+  challengesList: { gap: 14 },
+  challengesIntro: {
+    fontSize: 14,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    marginBottom: -4,
+  },
+  challengeCard: {
+    backgroundColor: colors.light.card,
+    borderRadius: 20,
+    padding: 16,
+    flexDirection: "row",
+    gap: 14,
+    borderWidth: 2,
+    borderColor: colors.light.border,
+    // 3D Duolingo shadow
+    borderBottomWidth: 4,
+    borderBottomColor: colors.light.cardShadow,
+  },
+  challengeCardDone: {
+    borderColor: colors.light.neonGreen + "66",
+    borderBottomColor: "#1a401a",
+    backgroundColor: "#1a2d1a",
+  },
+  challengeIconCol: {
+    width: 50,
+    alignItems: "center",
+    paddingTop: 4,
+  },
+  challengeIconColDone: {},
+  bigCheckCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: colors.light.neonGreen,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  challengeIconCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: colors.light.cyan + "22",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  challengeBody: { flex: 1, gap: 6 },
+  challengeTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  challengeTitle: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+    flex: 1,
+  },
+  challengeTitleDone: { color: colors.light.neonGreen },
+  completedBadge: {
+    backgroundColor: colors.light.neonGreen,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  completedBadgeText: {
+    fontSize: 11,
+    color: "#0f2200",
+    fontFamily: "Inter_700Bold",
+  },
+  challengeDesc: {
+    fontSize: 13,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 19,
+  },
+  challengeMeta: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
+  metaChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     backgroundColor: colors.light.surface2,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
   },
-  lockedChipText: {
-    fontSize: 10,
+  metaChipText: {
+    fontSize: 11,
     color: colors.light.mutedForeground,
     fontFamily: "Inter_600SemiBold",
   },
-  xpReward: {
-    fontSize: 11,
-    color: colors.light.primary,
-    fontFamily: "Inter_700Bold",
-  },
-  rewardRow: {
+  markDoneBtn: {
     flexDirection: "row",
-    gap: 8,
-  },
-  coinReward: {
-    fontSize: 11,
-    color: colors.light.gold,
-    fontFamily: "Inter_700Bold",
-  },
-  duration: {
-    fontSize: 11,
-    color: colors.light.mutedForeground,
-    fontFamily: "Inter_500Medium",
-  },
-  spinContainer: {
     alignItems: "center",
-    gap: 24,
-    paddingVertical: 20,
+    gap: 6,
+    backgroundColor: colors.light.neonGreen,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 30,
+    alignSelf: "flex-start",
+    marginTop: 4,
+  },
+  markDoneBtnText: {
+    color: "#0f2200",
+    fontFamily: "Inter_700Bold",
+    fontSize: 13,
+  },
+
+  // SPIN
+  spinContainer: { alignItems: "center", gap: 20, paddingVertical: 10 },
+  spinCard: {
+    backgroundColor: colors.light.card,
+    borderRadius: 24,
+    padding: 24,
+    borderWidth: 2,
+    borderColor: colors.light.border,
+    borderBottomWidth: 5,
+    borderBottomColor: colors.light.cardShadow,
+    width: "100%",
+    alignItems: "center",
   },
   spinInfo: {
     flexDirection: "row",

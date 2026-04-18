@@ -18,6 +18,7 @@ export interface UserProfile {
   lastPlayDate: string | null;
   badges: string[];
   completedScenarios: string[];
+  completedChallenges: string[];
   onboardingDone: boolean;
   quizScore: number;
   weeklySpend: Record<string, number>;
@@ -33,14 +34,30 @@ export interface ScenarioResult {
   date: string;
 }
 
+// XP thresholds to level up
+export const LEVEL_THRESHOLDS = {
+  beginner: 0,
+  intermediate: 400,
+  advanced: 1200,
+};
+
+export const LEVEL_XP_MAX = {
+  beginner: 400,
+  intermediate: 1200,
+  advanced: 3000,
+};
+
 interface AppContextType {
   profile: UserProfile;
   scenarioHistory: ScenarioResult[];
+  levelUpPending: UserLevel | null;
+  clearLevelUp: () => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
   addScenarioResult: (result: ScenarioResult) => void;
-  addXP: (amount: number) => void;
+  addXP: (amount: number) => UserLevel | null;
   addCoins: (amount: number) => void;
   updateStreak: () => void;
+  completeChallenge: (challengeId: string, xpReward: number, coinReward: number) => void;
   resetApp: () => void;
   isLoaded: boolean;
 }
@@ -54,6 +71,7 @@ const DEFAULT_PROFILE: UserProfile = {
   lastPlayDate: null,
   badges: [],
   completedScenarios: [],
+  completedChallenges: [],
   onboardingDone: false,
   quizScore: 0,
   weeklySpend: {},
@@ -63,13 +81,20 @@ const DEFAULT_PROFILE: UserProfile = {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const STORAGE_KEY = "rali_profile";
+const STORAGE_KEY = "rali_profile_v2";
 const HISTORY_KEY = "rali_history";
+
+function computeLevel(xp: number): UserLevel {
+  if (xp >= LEVEL_THRESHOLDS.advanced) return "advanced";
+  if (xp >= LEVEL_THRESHOLDS.intermediate) return "intermediate";
+  return "beginner";
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [scenarioHistory, setScenarioHistory] = useState<ScenarioResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [levelUpPending, setLevelUpPending] = useState<UserLevel | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -78,7 +103,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           AsyncStorage.getItem(STORAGE_KEY),
           AsyncStorage.getItem(HISTORY_KEY),
         ]);
-        if (profileData) setProfile(JSON.parse(profileData));
+        if (profileData) {
+          const parsed = JSON.parse(profileData);
+          // Migrate old profiles that lack completedChallenges
+          if (!parsed.completedChallenges) parsed.completedChallenges = [];
+          setProfile(parsed);
+        }
         if (historyData) setScenarioHistory(JSON.parse(historyData));
       } catch {}
       setIsLoaded(true);
@@ -93,6 +123,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const saveHistory = useCallback(async (h: ScenarioResult[]) => {
     await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(h));
   }, []);
+
+  const clearLevelUp = useCallback(() => setLevelUpPending(null), []);
 
   const updateProfile = useCallback(
     (updates: Partial<UserProfile>) => {
@@ -116,17 +148,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [saveHistory]
   );
 
+  // Returns the new level if a level-up occurred, else null
   const addXP = useCallback(
-    (amount: number) => {
+    (amount: number): UserLevel | null => {
+      let leveledUpTo: UserLevel | null = null;
       setProfile((prev) => {
-        let newXP = prev.xp + amount;
-        let newLevel = prev.level;
-        if (newXP >= 2000) newLevel = "advanced";
-        else if (newXP >= 500) newLevel = "intermediate";
+        const newXP = prev.xp + amount;
+        const oldLevel = prev.level;
+        const newLevel = computeLevel(newXP);
+        if (newLevel !== oldLevel) {
+          leveledUpTo = newLevel;
+          setLevelUpPending(newLevel);
+        }
         const next = { ...prev, xp: newXP, level: newLevel };
         saveProfile(next);
         return next;
       });
+      return leveledUpTo;
     },
     [saveProfile]
   );
@@ -156,10 +194,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [saveProfile]);
 
+  const completeChallenge = useCallback(
+    (challengeId: string, xpReward: number, coinReward: number) => {
+      setProfile((prev) => {
+        if (prev.completedChallenges.includes(challengeId)) return prev;
+        const newXP = prev.xp + xpReward;
+        const newCoins = prev.coins + coinReward;
+        const newLevel = computeLevel(newXP);
+        if (newLevel !== prev.level) setLevelUpPending(newLevel);
+        const next = {
+          ...prev,
+          completedChallenges: [...prev.completedChallenges, challengeId],
+          xp: newXP,
+          coins: newCoins,
+          level: newLevel,
+        };
+        saveProfile(next);
+        return next;
+      });
+    },
+    [saveProfile]
+  );
+
   const resetApp = useCallback(async () => {
     await AsyncStorage.multiRemove([STORAGE_KEY, HISTORY_KEY]);
     setProfile(DEFAULT_PROFILE);
     setScenarioHistory([]);
+    setLevelUpPending(null);
   }, []);
 
   return (
@@ -167,11 +228,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         profile,
         scenarioHistory,
+        levelUpPending,
+        clearLevelUp,
         updateProfile,
         addScenarioResult,
         addXP,
         addCoins,
         updateStreak,
+        completeChallenge,
         resetApp,
         isLoaded,
       }}
