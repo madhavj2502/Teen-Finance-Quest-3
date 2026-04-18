@@ -1,0 +1,471 @@
+import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, {
+  FadeInDown,
+  FadeInUp,
+} from "react-native-reanimated";
+import colors from "@/constants/colors";
+import { useApp } from "@/context/AppContext";
+import { QUIZ_QUESTIONS, getScoreLevel, getLevelLabel } from "@/data/quiz";
+
+type Stage = "welcome" | "name" | "quiz" | "result";
+
+export default function Onboarding() {
+  const insets = useSafeAreaInsets();
+  const { updateProfile, updateStreak } = useApp();
+
+  const [stage, setStage] = useState<Stage>("welcome");
+  const [name, setName] = useState("");
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+
+  const currentQ = QUIZ_QUESTIONS[quizIndex];
+  const score = answers.filter((a, i) => a === QUIZ_QUESTIONS[i]?.correct).length;
+
+  const handleAnswer = (idx: number) => {
+    if (showFeedback) return;
+    setSelectedAnswer(idx);
+    setShowFeedback(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handleNext = () => {
+    if (selectedAnswer === null) return;
+    const newAnswers = [...answers, selectedAnswer];
+    setAnswers(newAnswers);
+
+    if (quizIndex + 1 < QUIZ_QUESTIONS.length) {
+      setQuizIndex((q) => q + 1);
+      setSelectedAnswer(null);
+      setShowFeedback(false);
+    } else {
+      const finalScore = newAnswers.filter(
+        (a, i) => a === QUIZ_QUESTIONS[i]?.correct
+      ).length;
+      const level = getScoreLevel(finalScore, QUIZ_QUESTIONS.length);
+      updateProfile({
+        name: name || "Player",
+        level,
+        quizScore: finalScore,
+        onboardingDone: true,
+      });
+      updateStreak();
+      setStage("result");
+    }
+  };
+
+  const finalLevel = getScoreLevel(score, QUIZ_QUESTIONS.length);
+  const finalScore = answers.filter(
+    (a, i) => a === QUIZ_QUESTIONS[i]?.correct
+  ).length;
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 },
+      ]}
+    >
+      {stage === "welcome" && (
+        <Animated.View entering={FadeInUp} style={styles.center}>
+          <View style={styles.logoCircle}>
+            <Text style={styles.logoText}>₹</Text>
+          </View>
+          <Text style={styles.appName}>Rali</Text>
+          <Text style={styles.tagline}>
+            Learn money. Level up your life.
+          </Text>
+          <Text style={styles.description}>
+            Make financial decisions. See the future. Earn rewards. Build smart
+            money habits that last a lifetime — starting now.
+          </Text>
+          <View style={styles.disclaimer}>
+            <Feather name="shield" size={14} color={colors.light.cyan} />
+            <Text style={styles.disclaimerText}>
+              This is a simulation. No real money involved.
+            </Text>
+          </View>
+          <Pressable style={styles.primaryBtn} onPress={() => setStage("name")}>
+            <Text style={styles.primaryBtnText}>Start Learning</Text>
+            <Feather name="arrow-right" size={18} color="#fff" />
+          </Pressable>
+        </Animated.View>
+      )}
+
+      {stage === "name" && (
+        <Animated.View entering={FadeInDown} style={styles.center}>
+          <Text style={styles.questionHeader}>What should we call you?</Text>
+          <Text style={styles.questionSub}>
+            We'll use this to track your progress
+          </Text>
+          <TextInput
+            style={styles.input}
+            value={name}
+            onChangeText={setName}
+            placeholder="Enter your name"
+            placeholderTextColor={colors.light.mutedForeground}
+            maxLength={20}
+            autoFocus
+          />
+          <Pressable
+            style={[styles.primaryBtn, !name && styles.btnDisabled]}
+            onPress={() => {
+              if (name.trim()) setStage("quiz");
+            }}
+          >
+            <Text style={styles.primaryBtnText}>Next</Text>
+            <Feather name="arrow-right" size={18} color="#fff" />
+          </Pressable>
+        </Animated.View>
+      )}
+
+      {stage === "quiz" && (
+        <ScrollView
+          contentContainerStyle={styles.quizContainer}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.progressRow}>
+            <View style={styles.progressBar}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${((quizIndex + 1) / QUIZ_QUESTIONS.length) * 100}%`,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={styles.progressLabel}>
+              {quizIndex + 1}/{QUIZ_QUESTIONS.length}
+            </Text>
+          </View>
+
+          <Text style={styles.quizTag}>Quick Money Quiz</Text>
+          <Text style={styles.quizQuestion}>{currentQ.question}</Text>
+
+          <View style={styles.options}>
+            {currentQ.options.map((opt, idx) => {
+              const isSelected = selectedAnswer === idx;
+              const isCorrect = idx === currentQ.correct;
+              let bg = colors.light.surface2;
+              let border = colors.light.border;
+              if (showFeedback) {
+                if (isCorrect) {
+                  bg = "#00ff8722";
+                  border = colors.light.neonGreen;
+                } else if (isSelected && !isCorrect) {
+                  bg = "#FF6B6B22";
+                  border = colors.light.coral;
+                }
+              } else if (isSelected) {
+                bg = colors.light.primary + "22";
+                border = colors.light.primary;
+              }
+
+              return (
+                <Pressable
+                  key={idx}
+                  style={[styles.option, { backgroundColor: bg, borderColor: border }]}
+                  onPress={() => handleAnswer(idx)}
+                >
+                  <Text style={styles.optionText}>{opt}</Text>
+                  {showFeedback && isCorrect && (
+                    <Feather name="check-circle" size={18} color={colors.light.neonGreen} />
+                  )}
+                  {showFeedback && isSelected && !isCorrect && (
+                    <Feather name="x-circle" size={18} color={colors.light.coral} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {showFeedback && (
+            <Animated.View entering={FadeInDown} style={styles.feedbackBox}>
+              <Text style={styles.feedbackText}>{currentQ.explanation}</Text>
+              <Pressable style={styles.nextBtn} onPress={handleNext}>
+                <Text style={styles.nextBtnText}>
+                  {quizIndex + 1 < QUIZ_QUESTIONS.length ? "Next Question" : "See Results"}
+                </Text>
+                <Feather name="arrow-right" size={16} color="#fff" />
+              </Pressable>
+            </Animated.View>
+          )}
+        </ScrollView>
+      )}
+
+      {stage === "result" && (
+        <Animated.View entering={FadeInUp} style={styles.center}>
+          <View style={[styles.levelCircle, { borderColor: getLevelColor(finalLevel) }]}>
+            <Text style={[styles.levelIcon, { color: getLevelColor(finalLevel) }]}>
+              {getLevelIcon(finalLevel)}
+            </Text>
+          </View>
+          <Text style={styles.resultLevel}>{getLevelLabel(finalLevel)}</Text>
+          <Text style={styles.resultScore}>
+            You got {finalScore}/{QUIZ_QUESTIONS.length} correct
+          </Text>
+          <Text style={styles.resultDescription}>
+            {finalLevel === "beginner" &&
+              "No worries — we'll start from the basics. Every money master started here!"}
+            {finalLevel === "intermediate" &&
+              "Good foundation! You know the basics. Let's sharpen those skills."}
+            {finalLevel === "advanced" &&
+              "Impressive! You already know a lot. Let's unlock advanced scenarios."}
+          </Text>
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={() => router.replace("/(tabs)")}
+          >
+            <Text style={styles.primaryBtnText}>Start Playing</Text>
+            <Feather name="play" size={18} color="#fff" />
+          </Pressable>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+function getLevelColor(level: string) {
+  if (level === "advanced") return colors.light.gold;
+  if (level === "intermediate") return colors.light.cyan;
+  return colors.light.primary;
+}
+
+function getLevelIcon(level: string) {
+  if (level === "advanced") return "★";
+  if (level === "intermediate") return "◆";
+  return "●";
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.light.background,
+    paddingHorizontal: 24,
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+  },
+  logoCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.light.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoText: {
+    fontSize: 40,
+    color: "#fff",
+    fontFamily: "Inter_700Bold",
+  },
+  appName: {
+    fontSize: 48,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+  },
+  tagline: {
+    fontSize: 18,
+    color: colors.light.neonGreen,
+    fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+  },
+  description: {
+    fontSize: 15,
+    color: colors.light.mutedForeground,
+    textAlign: "center",
+    lineHeight: 22,
+    fontFamily: "Inter_400Regular",
+  },
+  disclaimer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.light.cyan + "22",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  disclaimerText: {
+    fontSize: 12,
+    color: colors.light.cyan,
+    fontFamily: "Inter_500Medium",
+  },
+  primaryBtn: {
+    backgroundColor: colors.light.primary,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 30,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 8,
+  },
+  btnDisabled: {
+    opacity: 0.5,
+  },
+  primaryBtnText: {
+    color: "#fff",
+    fontFamily: "Inter_700Bold",
+    fontSize: 17,
+  },
+  questionHeader: {
+    fontSize: 26,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+    textAlign: "center",
+  },
+  questionSub: {
+    fontSize: 15,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+  },
+  input: {
+    backgroundColor: colors.light.surface,
+    borderWidth: 2,
+    borderColor: colors.light.primary,
+    borderRadius: colors.radius,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    fontSize: 20,
+    color: colors.light.foreground,
+    fontFamily: "Inter_600SemiBold",
+    width: "100%",
+    textAlign: "center",
+    marginTop: 8,
+  },
+  quizContainer: {
+    paddingTop: 20,
+    paddingBottom: 40,
+    gap: 16,
+  },
+  progressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  progressBar: {
+    flex: 1,
+    height: 6,
+    backgroundColor: colors.light.surface2,
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: colors.light.primary,
+    borderRadius: 3,
+  },
+  progressLabel: {
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+  },
+  quizTag: {
+    color: colors.light.cyan,
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  quizQuestion: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+    lineHeight: 30,
+  },
+  options: {
+    gap: 10,
+    marginTop: 8,
+  },
+  option: {
+    borderWidth: 1.5,
+    borderRadius: colors.radius,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  optionText: {
+    fontSize: 15,
+    color: colors.light.foreground,
+    fontFamily: "Inter_500Medium",
+    flex: 1,
+    paddingRight: 8,
+  },
+  feedbackBox: {
+    backgroundColor: colors.light.surface,
+    borderRadius: colors.radius,
+    padding: 16,
+    gap: 12,
+  },
+  feedbackText: {
+    fontSize: 14,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 20,
+  },
+  nextBtn: {
+    backgroundColor: colors.light.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 30,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    alignSelf: "flex-end",
+  },
+  nextBtnText: {
+    color: "#fff",
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+  },
+  levelCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 3,
+    backgroundColor: colors.light.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  levelIcon: {
+    fontSize: 48,
+  },
+  resultLevel: {
+    fontSize: 28,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+  },
+  resultScore: {
+    fontSize: 16,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_500Medium",
+  },
+  resultDescription: {
+    fontSize: 15,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+    lineHeight: 22,
+    paddingHorizontal: 8,
+  },
+});

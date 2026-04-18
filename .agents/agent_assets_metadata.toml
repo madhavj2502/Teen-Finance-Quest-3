@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "LoD-8VqBZs0gaWYwQkL-I"
+uri = "file://artifacts/rali/assets/images/icon.png"
+type = "image"
+title = "rali app icon"
+
+[[generated]]
+id = "qlH6EKQ23NlSMDrnjH4SF"
+uri = "file://artifacts/rali/assets/images/onboarding_hero.png"
+type = "image"
+title = "rali onboarding hero"
