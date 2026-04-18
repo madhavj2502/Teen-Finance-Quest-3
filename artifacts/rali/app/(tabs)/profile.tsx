@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { BankConnectModal } from "@/components/BankConnectModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import colors from "@/constants/colors";
@@ -30,6 +31,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { profile, scenarioHistory, resetApp } = useApp();
   const [activeTab, setActiveTab] = useState<ProfileTab>("profile");
+  const [showBank, setShowBank] = useState(false);
 
   const topPaddingTotal = insets.top + TOP_INSET + 16;
   const bottomPaddingTotal = insets.bottom + BOTTOM_INSET + 16;
@@ -71,14 +73,16 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: topPaddingTotal, paddingBottom: bottomPaddingTotal },
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
+    <>
+      <BankConnectModal visible={showBank} onClose={() => setShowBank(false)} />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topPaddingTotal, paddingBottom: bottomPaddingTotal },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
       {/* Profile Header */}
       <Animated.View entering={FadeInDown} style={styles.profileHeader}>
         <View style={styles.avatarCircle}>
@@ -98,6 +102,50 @@ export default function ProfileScreen() {
 
       <Animated.View entering={FadeInDown.delay(50)}>
         <XPBar xp={profile.xp} level={profile.level} />
+      </Animated.View>
+
+      {/* Bank Account Card */}
+      <Animated.View entering={FadeInDown.delay(80)}>
+        <Pressable
+          style={[
+            styles.bankCard,
+            profile.bank?.connected && styles.bankCardConnected,
+          ]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setShowBank(true);
+          }}
+        >
+          <View style={styles.bankCardLeft}>
+            <Text style={styles.bankCardIcon}>🏦</Text>
+            <View>
+              <Text style={styles.bankCardTitle}>
+                {profile.bank?.connected ? profile.bank.bankName : "Connect Your Bank"}
+              </Text>
+              <Text style={styles.bankCardSub}>
+                {profile.bank?.connected
+                  ? `₹${profile.bank.currentBalance.toLocaleString("en-IN")} balance · ₹${profile.bank.monthlyAllowance.toLocaleString("en-IN")}/mo`
+                  : "Personalize scenarios with your budget"}
+              </Text>
+            </View>
+          </View>
+          <View style={[
+            styles.bankStatusChip,
+            profile.bank?.connected ? styles.bankStatusConnected : styles.bankStatusDisconnected
+          ]}>
+            <Feather
+              name={profile.bank?.connected ? "check-circle" : "link"}
+              size={12}
+              color={profile.bank?.connected ? colors.light.neonGreen : colors.light.cyan}
+            />
+            <Text style={[
+              styles.bankStatusText,
+              { color: profile.bank?.connected ? colors.light.neonGreen : colors.light.cyan }
+            ]}>
+              {profile.bank?.connected ? "Connected" : "Connect"}
+            </Text>
+          </View>
+        </Pressable>
       </Animated.View>
 
       {/* Tab Bar */}
@@ -259,6 +307,7 @@ export default function ProfileScreen() {
         </Animated.View>
       )}
     </ScrollView>
+    </>
   );
 }
 
@@ -389,6 +438,54 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontFamily: "Inter_600SemiBold",
     fontSize: 13,
+  },
+  bankCard: {
+    backgroundColor: colors.light.card,
+    borderRadius: 18,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 2,
+    borderColor: colors.light.border,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.light.cardShadow,
+  },
+  bankCardConnected: {
+    borderColor: colors.light.neonGreen + "66",
+    backgroundColor: "#1a2d1a",
+  },
+  bankCardLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  bankCardIcon: { fontSize: 28 },
+  bankCardTitle: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+  },
+  bankCardSub: {
+    fontSize: 12,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    marginTop: 2,
+  },
+  bankStatusChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  bankStatusConnected: { backgroundColor: colors.light.neonGreen + "22" },
+  bankStatusDisconnected: { backgroundColor: colors.light.cyan + "22" },
+  bankStatusText: {
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
   },
   resetBtn: {
     flexDirection: "row",

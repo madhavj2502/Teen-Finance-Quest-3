@@ -9,6 +9,13 @@ import React, {
 
 export type UserLevel = "beginner" | "intermediate" | "advanced";
 
+export interface BankAccount {
+  connected: boolean;
+  bankName: string;
+  monthlyAllowance: number;
+  currentBalance: number;
+}
+
 export interface UserProfile {
   name: string;
   level: UserLevel;
@@ -24,6 +31,7 @@ export interface UserProfile {
   weeklySpend: Record<string, number>;
   totalSaved: number;
   totalSpent: number;
+  bank: BankAccount;
 }
 
 export interface ScenarioResult {
@@ -34,17 +42,19 @@ export interface ScenarioResult {
   date: string;
 }
 
-// XP thresholds to level up
+// XP thresholds — cumulative total XP needed
+// beginner → intermediate: 1000 XP
+// intermediate → advanced:  1000 + 1500 = 2500 XP
 export const LEVEL_THRESHOLDS = {
   beginner: 0,
-  intermediate: 400,
-  advanced: 1200,
+  intermediate: 1000,
+  advanced: 2500,
 };
 
 export const LEVEL_XP_MAX = {
-  beginner: 400,
-  intermediate: 1200,
-  advanced: 3000,
+  beginner: 1000,
+  intermediate: 2500,
+  advanced: 5000,
 };
 
 interface AppContextType {
@@ -58,9 +68,17 @@ interface AppContextType {
   addCoins: (amount: number) => void;
   updateStreak: () => void;
   completeChallenge: (challengeId: string, xpReward: number, coinReward: number) => void;
+  connectBank: (bank: BankAccount) => void;
   resetApp: () => void;
   isLoaded: boolean;
 }
+
+const DEFAULT_BANK: BankAccount = {
+  connected: false,
+  bankName: "",
+  monthlyAllowance: 0,
+  currentBalance: 0,
+};
 
 const DEFAULT_PROFILE: UserProfile = {
   name: "Player",
@@ -77,12 +95,13 @@ const DEFAULT_PROFILE: UserProfile = {
   weeklySpend: {},
   totalSaved: 0,
   totalSpent: 0,
+  bank: DEFAULT_BANK,
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const STORAGE_KEY = "rali_profile_v2";
-const HISTORY_KEY = "rali_history";
+const STORAGE_KEY = "moneybuddy_profile_v1";
+const HISTORY_KEY = "moneybuddy_history_v1";
 
 function computeLevel(xp: number): UserLevel {
   if (xp >= LEVEL_THRESHOLDS.advanced) return "advanced";
@@ -99,14 +118,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const [profileData, historyData] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEY),
-          AsyncStorage.getItem(HISTORY_KEY),
-        ]);
+        // Try new key first, fall back to old key for migration
+        let profileData = await AsyncStorage.getItem(STORAGE_KEY);
+        if (!profileData) {
+          profileData = await AsyncStorage.getItem("rali_profile_v2");
+          if (!profileData) profileData = await AsyncStorage.getItem("rali_profile");
+        }
+        const historyData = await AsyncStorage.getItem(HISTORY_KEY);
+
         if (profileData) {
           const parsed = JSON.parse(profileData);
-          // Migrate old profiles that lack completedChallenges
           if (!parsed.completedChallenges) parsed.completedChallenges = [];
+          if (!parsed.bank) parsed.bank = DEFAULT_BANK;
           setProfile(parsed);
         }
         if (historyData) setScenarioHistory(JSON.parse(historyData));
@@ -148,7 +171,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [saveHistory]
   );
 
-  // Returns the new level if a level-up occurred, else null
   const addXP = useCallback(
     (amount: number): UserLevel | null => {
       let leveledUpTo: UserLevel | null = null;
@@ -216,8 +238,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [saveProfile]
   );
 
+  const connectBank = useCallback(
+    (bank: BankAccount) => {
+      setProfile((prev) => {
+        const next = { ...prev, bank };
+        saveProfile(next);
+        return next;
+      });
+    },
+    [saveProfile]
+  );
+
   const resetApp = useCallback(async () => {
-    await AsyncStorage.multiRemove([STORAGE_KEY, HISTORY_KEY]);
+    await AsyncStorage.multiRemove([
+      STORAGE_KEY,
+      HISTORY_KEY,
+      "rali_profile_v2",
+      "rali_profile",
+      "rali_history",
+    ]);
     setProfile(DEFAULT_PROFILE);
     setScenarioHistory([]);
     setLevelUpPending(null);
@@ -236,6 +275,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addCoins,
         updateStreak,
         completeChallenge,
+        connectBank,
         resetApp,
         isLoaded,
       }}

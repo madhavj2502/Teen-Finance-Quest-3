@@ -81,21 +81,38 @@ export default function Onboarding() {
     >
       {stage === "welcome" && (
         <Animated.View entering={FadeInUp} style={styles.center}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>₹</Text>
+          {/* Logo */}
+          <View style={styles.logoWrap}>
+            <View style={styles.logoCircle}>
+              <Text style={styles.logoRupee}>💰</Text>
+            </View>
+            <View style={styles.logoTextRow}>
+              <Text style={styles.logoMoney}>MONEY</Text>
+              <Text style={styles.logoBuddy}>Buddy</Text>
+            </View>
           </View>
-          <Text style={styles.appName}>Rali</Text>
+
           <Text style={styles.tagline}>
-            Learn money. Level up your life.
+            India's smartest money game for Gen Z 🇮🇳
           </Text>
+
+          {/* USP chips */}
+          <View style={styles.uspRow}>
+            {["🎮 Learn by playing", "🇮🇳 Indian scenarios", "⚡ No boring lectures"].map((u) => (
+              <View key={u} style={styles.uspChip}>
+                <Text style={styles.uspChipText}>{u}</Text>
+              </View>
+            ))}
+          </View>
+
           <Text style={styles.description}>
-            Make financial decisions. See the future. Earn rewards. Build smart
-            money habits that last a lifetime — starting now.
+            Make real UPI, Swiggy, and BGMI decisions. Watch your future wealth
+            grow or shrink instantly. Earn XP, badges and beat your friends on the leaderboard.
           </Text>
           <View style={styles.disclaimer}>
             <Feather name="shield" size={14} color={colors.light.cyan} />
             <Text style={styles.disclaimerText}>
-              This is a simulation. No real money involved.
+              100% simulation — no real money, no OTPs, no data shared
             </Text>
           </View>
           <Pressable style={styles.primaryBtn} onPress={() => setStage("name")}>
@@ -263,28 +280,61 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 16,
   },
+  logoWrap: {
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 4,
+  },
   logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.light.primary,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: colors.light.neonGreen + "22",
+    borderWidth: 3,
+    borderColor: colors.light.neonGreen,
     alignItems: "center",
     justifyContent: "center",
   },
-  logoText: {
-    fontSize: 40,
-    color: "#fff",
-    fontFamily: "Inter_700Bold",
+  logoRupee: { fontSize: 44 },
+  logoTextRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
   },
-  appName: {
-    fontSize: 48,
+  logoMoney: {
+    fontSize: 34,
     fontFamily: "Inter_700Bold",
     color: colors.light.foreground,
+    letterSpacing: 2,
+  },
+  logoBuddy: {
+    fontSize: 34,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.neonGreen,
+  },
+  uspRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    justifyContent: "center",
+  },
+  uspChip: {
+    backgroundColor: colors.light.surface2,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.light.border,
+  },
+  uspChipText: {
+    fontSize: 12,
+    color: colors.light.foreground,
+    fontFamily: "Inter_600SemiBold",
   },
   tagline: {
-    fontSize: 18,
+    fontSize: 17,
     color: colors.light.neonGreen,
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_700Bold",
     textAlign: "center",
   },
   description: {
