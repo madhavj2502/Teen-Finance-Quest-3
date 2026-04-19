@@ -18,6 +18,7 @@ export interface BankAccount {
 
 export interface UserProfile {
   name: string;
+  dob?: string;
   level: UserLevel;
   xp: number;
   coins: number;
@@ -182,7 +183,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           leveledUpTo = newLevel;
           setLevelUpPending(newLevel);
         }
-        const next = { ...prev, xp: newXP, level: newLevel };
+        // Every 100 XP milestone crossed → +5 coins (monthly pocket money bonus)
+        const oldMilestone = Math.floor(prev.xp / 100);
+        const newMilestone = Math.floor(newXP / 100);
+        const bonusCoins = (newMilestone - oldMilestone) * 5;
+        const next = {
+          ...prev,
+          xp: newXP,
+          level: newLevel,
+          coins: prev.coins + bonusCoins,
+        };
         saveProfile(next);
         return next;
       });

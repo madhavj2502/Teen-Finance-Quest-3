@@ -19,7 +19,10 @@ import colors from "@/constants/colors";
 import { useApp } from "@/context/AppContext";
 import { QUIZ_QUESTIONS, getScoreLevel, getLevelLabel } from "@/data/quiz";
 
-type Stage = "welcome" | "name" | "quiz" | "result";
+type Stage = "welcome" | "name" | "age" | "quiz" | "result";
+
+const MIN_AGE = 10;
+const MAX_AGE = 25;
 
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
@@ -27,6 +30,8 @@ export default function Onboarding() {
 
   const [stage, setStage] = useState<Stage>("welcome");
   const [name, setName] = useState("");
+  const [dob, setDob] = useState(""); // DD/MM/YYYY
+  const [dobError, setDobError] = useState("");
   const [quizIndex, setQuizIndex] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -40,6 +45,45 @@ export default function Onboarding() {
     setSelectedAnswer(idx);
     setShowFeedback(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handleDobNext = () => {
+    setDobError("");
+    const parts = dob.trim().split("/");
+    if (parts.length !== 3) {
+      setDobError("Please enter date as DD/MM/YYYY");
+      return;
+    }
+    const [dd, mm, yyyy] = parts.map(Number);
+    if (!dd || !mm || !yyyy || yyyy < 1990 || yyyy > 2020 || mm < 1 || mm > 12 || dd < 1 || dd > 31) {
+      setDobError("Enter a valid date (DD/MM/YYYY)");
+      return;
+    }
+    const birthDate = new Date(yyyy, mm - 1, dd);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const mDiff = today.getMonth() - birthDate.getMonth();
+    if (mDiff < 0 || (mDiff === 0 && today.getDate() < birthDate.getDate())) age--;
+    if (age < MIN_AGE || age > MAX_AGE) {
+      setDobError(`MONEY Buddy is for ages ${MIN_AGE}–${MAX_AGE}. Ask a parent to help!`);
+      return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setStage("quiz");
+  };
+
+  const handleDobInput = (text: string) => {
+    // Auto-insert slashes: DD/MM/YYYY
+    let cleaned = text.replace(/[^0-9]/g, "");
+    if (cleaned.length > 8) cleaned = cleaned.slice(0, 8);
+    let formatted = cleaned;
+    if (cleaned.length >= 3 && cleaned.length < 5) {
+      formatted = cleaned.slice(0, 2) + "/" + cleaned.slice(2);
+    } else if (cleaned.length >= 5) {
+      formatted = cleaned.slice(0, 2) + "/" + cleaned.slice(2, 4) + "/" + cleaned.slice(4);
+    }
+    setDob(formatted);
+    setDobError("");
   };
 
   const handleNext = () => {
@@ -58,6 +102,7 @@ export default function Onboarding() {
       const level = getScoreLevel(finalScore, QUIZ_QUESTIONS.length);
       updateProfile({
         name: name || "Player",
+        dob,
         level,
         quizScore: finalScore,
         onboardingDone: true,
@@ -140,10 +185,51 @@ export default function Onboarding() {
           <Pressable
             style={[styles.primaryBtn, !name && styles.btnDisabled]}
             onPress={() => {
-              if (name.trim()) setStage("quiz");
+              if (name.trim()) setStage("age");
             }}
           >
             <Text style={styles.primaryBtnText}>Next</Text>
+            <Feather name="arrow-right" size={18} color="#fff" />
+          </Pressable>
+        </Animated.View>
+      )}
+
+      {stage === "age" && (
+        <Animated.View entering={FadeInDown} style={styles.center}>
+          <View style={styles.ageIconWrap}>
+            <Text style={styles.ageEmoji}>🎂</Text>
+          </View>
+          <Text style={styles.questionHeader}>When's your birthday?</Text>
+          <Text style={styles.questionSub}>
+            Used only to personalise your learning — stored only on your device
+          </Text>
+          <TextInput
+            style={[styles.input, dobError ? styles.inputError : null]}
+            value={dob}
+            onChangeText={handleDobInput}
+            placeholder="DD/MM/YYYY"
+            placeholderTextColor={colors.light.mutedForeground}
+            keyboardType="number-pad"
+            maxLength={10}
+            autoFocus
+          />
+          {dobError ? (
+            <View style={styles.errorRow}>
+              <Feather name="alert-circle" size={14} color={colors.light.coral} />
+              <Text style={styles.errorText}>{dobError}</Text>
+            </View>
+          ) : null}
+          <View style={styles.ageBadgeRow}>
+            <View style={styles.ageBadge}>
+              <Feather name="lock" size={12} color={colors.light.cyan} />
+              <Text style={styles.ageBadgeText}>No real ID needed • Simulation only</Text>
+            </View>
+          </View>
+          <Pressable
+            style={[styles.primaryBtn, !dob && styles.btnDisabled]}
+            onPress={handleDobNext}
+          >
+            <Text style={styles.primaryBtnText}>Continue</Text>
             <Feather name="arrow-right" size={18} color="#fff" />
           </Pressable>
         </Animated.View>
@@ -517,5 +603,52 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 22,
     paddingHorizontal: 8,
+  },
+  ageIconWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.light.surface2,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  ageEmoji: {
+    fontSize: 40,
+  },
+  inputError: {
+    borderColor: colors.light.coral,
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.light.coral + "18",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  errorText: {
+    fontSize: 13,
+    color: colors.light.coral,
+    fontFamily: "Inter_500Medium",
+    flex: 1,
+  },
+  ageBadgeRow: {
+    alignItems: "center",
+  },
+  ageBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.light.cyan + "22",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  ageBadgeText: {
+    fontSize: 12,
+    color: colors.light.cyan,
+    fontFamily: "Inter_500Medium",
   },
 });

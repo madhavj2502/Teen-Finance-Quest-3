@@ -141,10 +141,7 @@ export default function ScenarioScreen() {
                   entering={FadeInDown.delay(idx * 100 + 100)}
                 >
                   <Pressable
-                    style={[
-                      styles.choiceBtn,
-                      idx === 0 ? styles.choiceBtnA : styles.choiceBtnB,
-                    ]}
+                    style={styles.choiceBtn}
                     onPress={() => handleChoice(option)}
                   >
                     <View style={styles.choiceBtnContent}>
@@ -152,7 +149,7 @@ export default function ScenarioScreen() {
                       {option.cost > 0 && (
                         <View style={styles.costChip}>
                           <Text style={styles.costChipText}>
-                            ₹{option.cost}
+                            ₹{option.cost.toLocaleString("en-IN")}
                           </Text>
                         </View>
                       )}
@@ -160,7 +157,7 @@ export default function ScenarioScreen() {
                     <Feather
                       name="arrow-right"
                       size={18}
-                      color={idx === 0 ? colors.light.coral : colors.light.neonGreen}
+                      color={colors.light.mutedForeground}
                     />
                   </Pressable>
                 </Animated.View>
@@ -373,15 +370,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: 1.5,
-  },
-  choiceBtnA: {
-    backgroundColor: colors.light.coral + "15",
-    borderColor: colors.light.coral + "66",
-  },
-  choiceBtnB: {
-    backgroundColor: colors.light.neonGreen + "15",
-    borderColor: colors.light.neonGreen + "66",
+    borderWidth: 2,
+    borderColor: colors.light.border,
+    backgroundColor: colors.light.card,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.light.cardShadow,
   },
   choiceBtnContent: {
     flex: 1,
@@ -394,7 +387,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   costChip: {
-    backgroundColor: colors.light.coral + "22",
+    backgroundColor: colors.light.surface2,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -402,7 +395,7 @@ const styles = StyleSheet.create({
   },
   costChipText: {
     fontSize: 12,
-    color: colors.light.coral,
+    color: colors.light.mutedForeground,
     fontFamily: "Inter_700Bold",
   },
   feedbackContent: {

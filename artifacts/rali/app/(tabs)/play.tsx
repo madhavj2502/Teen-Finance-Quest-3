@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -19,7 +18,7 @@ import Animated, {
 import colors from "@/constants/colors";
 import { useApp } from "@/context/AppContext";
 import { SCENARIOS, CATEGORIES } from "@/data/scenarios";
-import { CHALLENGES } from "@/data/challenges";
+import { CHALLENGES, Challenge } from "@/data/challenges";
 import { SpinWheel } from "@/components/SpinWheel";
 import { LevelUpModal } from "@/components/LevelUpModal";
 
@@ -63,34 +62,62 @@ const UNIT_CONFIG = {
   },
 };
 
+function getChallengeProgress(
+  challenge: Challenge,
+  scenarioHistory: { scenarioId: string; choice: string }[],
+  completedScenarios: string[]
+): { current: number; total: number; done: boolean } {
+  const c = challenge.criteria;
+  if (c.type === "total_scenarios") {
+    const current = completedScenarios.length;
+    return { current: Math.min(current, c.count), total: c.count, done: current >= c.count };
+  }
+  if (c.type === "smart_choices_in_category") {
+    const scenariosInCat = SCENARIOS.filter((s) => s.category === c.category).map((s) => s.id);
+    const current = scenarioHistory.filter(
+      (h) => h.choice === "smart" && scenariosInCat.includes(h.scenarioId)
+    ).length;
+    return { current: Math.min(current, c.count), total: c.count, done: current >= c.count };
+  }
+  if (c.type === "smart_choice_any") {
+    const current = scenarioHistory.filter((h) => h.choice === "smart").length;
+    return { current: Math.min(current, c.count), total: c.count, done: current >= c.count };
+  }
+  return { current: 0, total: c.count, done: false };
+}
+
 export default function PlayScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, addCoins, addXP, completeChallenge, levelUpPending, clearLevelUp } = useApp();
+  const { profile, scenarioHistory, addCoins, addXP, completeChallenge, levelUpPending, clearLevelUp } = useApp();
   const [activeTab, setActiveTab] = useState<PlayTab>("path");
   const [spunToday, setSpunToday] = useState(false);
+
+  // Compute challenge progress (read-only — no side effects)
+  const challengeProgress = useMemo(() => {
+    return CHALLENGES.map((c) => {
+      const prog = getChallengeProgress(c, scenarioHistory, profile.completedScenarios);
+      const alreadyDone = profile.completedChallenges?.includes(c.id) ?? false;
+      return { ...prog, done: prog.done || alreadyDone, id: c.id };
+    });
+  }, [scenarioHistory, profile.completedScenarios, profile.completedChallenges]);
+
+  // Auto-complete newly-met challenges via effect (safe side-effect boundary)
+  React.useEffect(() => {
+    CHALLENGES.forEach((c) => {
+      const alreadyDone = profile.completedChallenges?.includes(c.id) ?? false;
+      if (alreadyDone) return;
+      const prog = getChallengeProgress(c, scenarioHistory, profile.completedScenarios);
+      if (prog.done) {
+        completeChallenge(c.id, c.xpReward, c.coinReward);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    });
+  }, [scenarioHistory.length, profile.completedScenarios.length]);
 
   const handleSpinReward = (coins: number, xp: number) => {
     if (coins > 0) addCoins(coins);
     if (xp > 0) addXP(xp);
     setSpunToday(true);
-  };
-
-  const handleCompleteChallenge = (challenge: typeof CHALLENGES[0]) => {
-    if (profile.completedChallenges?.includes(challenge.id)) return;
-    Alert.alert(
-      `Complete "${challenge.title}"?`,
-      `Did you complete this challenge? You'll earn +${challenge.xpReward} XP and +${challenge.coinReward} coins!`,
-      [
-        { text: "Not yet", style: "cancel" },
-        {
-          text: "Yes, I did it!",
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            completeChallenge(challenge.id, challenge.xpReward, challenge.coinReward);
-          },
-        },
-      ]
-    );
   };
 
   const topPaddingTotal = insets.top + TOP_INSET + 16;
@@ -288,48 +315,59 @@ export default function PlayScreen() {
         {activeTab === "challenges" && (
           <Animated.View entering={FadeInDown} style={styles.challengesList}>
             <Text style={styles.challengesIntro}>
-              Complete real-life challenges to earn big XP bonuses
+              Complete scenarios to auto-finish challenges and earn big bonuses
             </Text>
             {CHALLENGES.map((challenge, idx) => {
-              const done = profile.completedChallenges?.includes(challenge.id) ?? false;
+              const prog = challengeProgress.find((p) => p.id === challenge.id) ?? { current: 0, total: challenge.criteria.count, done: false };
+              const pct = prog.total > 0 ? prog.current / prog.total : 0;
+
               return (
                 <Animated.View
                   key={challenge.id}
                   entering={FadeInDown.delay(idx * 60)}
                 >
-                  <View style={[styles.challengeCard, done && styles.challengeCardDone]}>
+                  <View style={[styles.challengeCard, prog.done && styles.challengeCardDone]}>
                     {/* Tick or icon */}
-                    <View style={[styles.challengeIconCol, done && styles.challengeIconColDone]}>
-                      {done ? (
+                    <View style={styles.challengeIconCol}>
+                      {prog.done ? (
                         <Animated.View entering={ZoomIn} style={styles.bigCheckCircle}>
                           <Feather name="check" size={24} color="#fff" />
                         </Animated.View>
                       ) : (
                         <View style={styles.challengeIconCircle}>
-                          <Feather name="target" size={22} color={colors.light.cyan} />
+                          <Text style={styles.challengeProgress}>
+                            {prog.current}/{prog.total}
+                          </Text>
                         </View>
                       )}
                     </View>
 
                     <View style={styles.challengeBody}>
                       <View style={styles.challengeTitleRow}>
-                        <Text style={[styles.challengeTitle, done && styles.challengeTitleDone]}>
+                        <Text style={[styles.challengeTitle, prog.done && styles.challengeTitleDone]}>
                           {challenge.title}
                         </Text>
-                        {done && (
+                        {prog.done ? (
                           <View style={styles.completedBadge}>
-                            <Text style={styles.completedBadgeText}>Done!</Text>
+                            <Text style={styles.completedBadgeText}>Completed!</Text>
+                          </View>
+                        ) : (
+                          <View style={styles.inProgressBadge}>
+                            <Text style={styles.inProgressBadgeText}>In Progress</Text>
                           </View>
                         )}
                       </View>
                       <Text style={styles.challengeDesc}>{challenge.description}</Text>
 
-                      {/* Duration chips */}
-                      <View style={styles.challengeMeta}>
-                        <View style={styles.metaChip}>
-                          <Feather name="clock" size={10} color={colors.light.mutedForeground} />
-                          <Text style={styles.metaChipText}>{challenge.duration} days</Text>
+                      {/* Progress bar */}
+                      {!prog.done && (
+                        <View style={styles.progressBarTrack}>
+                          <View style={[styles.progressBarFill, { width: `${pct * 100}%` }]} />
                         </View>
+                      )}
+
+                      {/* Reward chips */}
+                      <View style={styles.challengeMeta}>
                         <View style={[styles.metaChip, { backgroundColor: "#7C3AED22" }]}>
                           <Text style={[styles.metaChipText, { color: colors.light.primary }]}>
                             +{challenge.xpReward} XP
@@ -340,17 +378,11 @@ export default function PlayScreen() {
                             +{challenge.coinReward} coins
                           </Text>
                         </View>
+                        <View style={styles.metaChip}>
+                          <Feather name="clock" size={10} color={colors.light.mutedForeground} />
+                          <Text style={styles.metaChipText}>{challenge.duration}d</Text>
+                        </View>
                       </View>
-
-                      {!done && (
-                        <Pressable
-                          style={styles.markDoneBtn}
-                          onPress={() => handleCompleteChallenge(challenge)}
-                        >
-                          <Feather name="check-circle" size={14} color="#fff" />
-                          <Text style={styles.markDoneBtnText}>Mark as Complete</Text>
-                        </Pressable>
-                      )}
                     </View>
                   </View>
                 </Animated.View>
@@ -627,21 +659,33 @@ const styles = StyleSheet.create({
     color: colors.light.mutedForeground,
     fontFamily: "Inter_600SemiBold",
   },
-  markDoneBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.light.neonGreen,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 30,
-    alignSelf: "flex-start",
-    marginTop: 4,
-  },
-  markDoneBtnText: {
-    color: "#0f2200",
-    fontFamily: "Inter_700Bold",
+  challengeProgress: {
     fontSize: 13,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.cyan,
+  },
+  progressBarTrack: {
+    height: 6,
+    backgroundColor: colors.light.surface3,
+    borderRadius: 3,
+    overflow: "hidden",
+    marginVertical: 4,
+  },
+  progressBarFill: {
+    height: "100%",
+    backgroundColor: colors.light.cyan,
+    borderRadius: 3,
+  },
+  inProgressBadge: {
+    backgroundColor: colors.light.cyan + "22",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  inProgressBadgeText: {
+    fontSize: 10,
+    color: colors.light.cyan,
+    fontFamily: "Inter_600SemiBold",
   },
 
   // SPIN
