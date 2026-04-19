@@ -152,13 +152,18 @@ export default function Onboarding() {
     >
       {stage === "welcome" && (
         <Animated.View entering={FadeInUp} style={styles.center}>
-          {/* Logo image */}
+          {/* Logo — show only the mascot (crop the dark "Money Buddy" text from image) */}
           <View style={styles.logoWrap}>
             <Image
               source={require("../assets/images/money_buddy_logo_nobg.png")}
               style={styles.logoImage}
               resizeMode="contain"
             />
+          </View>
+          {/* Brand name rendered separately with proper contrast */}
+          <View style={styles.logoTitleRow}>
+            <Text style={styles.logoTitleMoney}>Money </Text>
+            <Text style={styles.logoTitleBuddy}>Buddy</Text>
           </View>
 
           <Text style={styles.tagline}>
@@ -450,12 +455,33 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   logoWrap: {
+    width: 300,
+    height: 160,
+    overflow: "hidden",
     alignItems: "center",
-    marginBottom: 4,
+    marginBottom: -4,
   },
   logoImage: {
-    width: 240,
-    height: 200,
+    width: 300,
+    height: 280,
+    marginTop: -8,
+  },
+  logoTitleRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    marginBottom: 2,
+  },
+  logoTitleMoney: {
+    fontSize: 32,
+    fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
+    letterSpacing: 1,
+  },
+  logoTitleBuddy: {
+    fontSize: 32,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.gold,
+    letterSpacing: 1,
   },
   uspRow: {
     flexDirection: "row",
@@ -465,15 +491,15 @@ const styles = StyleSheet.create({
   },
   uspChip: {
     backgroundColor: colors.light.surface2,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.light.border,
+    borderWidth: 1.5,
+    borderColor: colors.light.neonGreen + "55",
   },
   uspChipText: {
-    fontSize: 12,
-    color: colors.light.foreground,
+    fontSize: 13,
+    color: "#FFFFFF",
     fontFamily: "Inter_600SemiBold",
   },
   tagline: {
@@ -485,7 +511,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 15,
-    color: colors.light.mutedForeground,
+    color: "#D4F0DD",
     textAlign: "center",
     lineHeight: 23,
     fontFamily: "Inter_400Regular",

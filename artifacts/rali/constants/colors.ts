@@ -5,19 +5,19 @@ const colors = {
     tint: "#28C76F",
 
     background: "#0B1B12",
-    foreground: "#F0FFF4",
+    foreground: "#F5FFF8",
 
-    card: "#142B1C",
-    cardForeground: "#F0FFF4",
+    card: "#162D1E",
+    cardForeground: "#F5FFF8",
 
     primary: "#28C76F",
     primaryForeground: "#ffffff",
 
     secondary: "#0F2218",
-    secondaryForeground: "#A7D9B8",
+    secondaryForeground: "#C8EDD5",
 
-    muted: "#142B1C",
-    mutedForeground: "#6EA882",
+    muted: "#162D1E",
+    mutedForeground: "#C0E8CE",
 
     accent: "#F5C842",
     accentForeground: "#0f1a0f",
@@ -25,8 +25,8 @@ const colors = {
     destructive: "#ef4444",
     destructiveForeground: "#ffffff",
 
-    border: "#1E4029",
-    input: "#1E4029",
+    border: "#2A5038",
+    input: "#2A5038",
 
     // Money Buddy brand palette
     neonGreen: "#2EE076",   // bright bill green
@@ -36,12 +36,12 @@ const colors = {
     cyan: "#1DD9A0",        // teal accent
     orange: "#FF9600",
     pink: "#FF6FC8",
-    surface: "#142B1C",
-    surface2: "#1A3824",
-    surface3: "#20442C",
+    surface: "#162D1E",
+    surface2: "#1C3C27",
+    surface3: "#224630",
 
     // Card bottom border (3D shadow effect)
-    cardShadow: "#051008",
+    cardShadow: "#040D07",
   },
 
   radius: 16,
