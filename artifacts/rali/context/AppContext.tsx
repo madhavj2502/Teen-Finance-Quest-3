@@ -26,6 +26,7 @@ export interface UserProfile {
   coins: number;
   streak: number;
   lastPlayDate: string | null;
+  lastSpinDate: string | null;
   badges: string[];
   completedScenarios: string[];
   completedChallenges: string[];
@@ -100,6 +101,7 @@ const DEFAULT_PROFILE: UserProfile = {
   coins: 500,
   streak: 0,
   lastPlayDate: null,
+  lastSpinDate: null,
   badges: [],
   completedScenarios: [],
   completedChallenges: [],
@@ -152,6 +154,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const parsed: UserProfile = JSON.parse(profileData);
           if (!parsed.completedChallenges) parsed.completedChallenges = [];
           if (!parsed.bank) parsed.bank = DEFAULT_BANK;
+          if (parsed.lastSpinDate === undefined) parsed.lastSpinDate = null;
 
           // Birthday month bonus — +20 coins once per year
           if (parsed.dob && checkBirthdayMonth(parsed.dob)) {

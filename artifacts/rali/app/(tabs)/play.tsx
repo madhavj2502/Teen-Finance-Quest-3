@@ -90,9 +90,15 @@ function getChallengeProgress(
 
 export default function PlayScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, scenarioHistory, addCoins, addXP, completeChallenge, levelUpPending, clearLevelUp, articlePending, clearArticle } = useApp();
+  const { profile, scenarioHistory, addCoins, addXP, updateProfile, completeChallenge, levelUpPending, clearLevelUp, articlePending, clearArticle } = useApp();
   const [activeTab, setActiveTab] = useState<PlayTab>("path");
-  const [spunToday, setSpunToday] = useState(false);
+
+  // Biweekly spin: can spin if never spun OR last spin was 14+ days ago
+  const canSpin = (() => {
+    if (!profile.lastSpinDate) return true;
+    const diff = Date.now() - new Date(profile.lastSpinDate).getTime();
+    return diff >= 14 * 24 * 60 * 60 * 1000;
+  })();
 
   // Compute challenge progress (read-only — no side effects)
   const challengeProgress = useMemo(() => {
@@ -119,7 +125,7 @@ export default function PlayScreen() {
   const handleSpinReward = (coins: number, xp: number) => {
     if (coins > 0) addCoins(coins);
     if (xp > 0) addXP(xp);
-    setSpunToday(true);
+    updateProfile({ lastSpinDate: new Date().toISOString() });
   };
 
   const topPaddingTotal = insets.top + TOP_INSET + 16;
@@ -403,13 +409,11 @@ export default function PlayScreen() {
         {activeTab === "spin" && (
           <Animated.View entering={FadeInDown} style={styles.spinContainer}>
             <View style={styles.spinCard}>
-              <SpinWheel onReward={handleSpinReward} canSpin={!spunToday} />
-            </View>
-            <View style={styles.spinInfo}>
-              <Feather name="info" size={14} color={colors.light.mutedForeground} />
-              <Text style={styles.spinInfoText}>
-                Spin once daily to earn bonus coins and XP
-              </Text>
+              <SpinWheel
+                onReward={handleSpinReward}
+                canSpin={canSpin}
+                lastSpinDate={profile.lastSpinDate}
+              />
             </View>
           </Animated.View>
         )}
@@ -708,15 +712,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.light.cardShadow,
     width: "100%",
     alignItems: "center",
-  },
-  spinInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  spinInfoText: {
-    fontSize: 13,
-    color: colors.light.mutedForeground,
-    fontFamily: "Inter_400Regular",
   },
 });
