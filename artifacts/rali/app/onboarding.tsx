@@ -18,8 +18,10 @@ import Animated, {
 import colors from "@/constants/colors";
 import { useApp } from "@/context/AppContext";
 import { QUIZ_QUESTIONS, getScoreLevel, getLevelLabel } from "@/data/quiz";
+import { ArticleModal } from "@/components/ArticleModal";
+import { getArticleByTrigger } from "@/data/articles";
 
-type Stage = "welcome" | "name" | "age" | "quiz" | "result";
+type Stage = "welcome" | "name" | "age" | "id" | "quiz" | "result";
 
 const MIN_AGE = 10;
 const MAX_AGE = 25;
@@ -32,6 +34,9 @@ export default function Onboarding() {
   const [name, setName] = useState("");
   const [dob, setDob] = useState(""); // DD/MM/YYYY
   const [dobError, setDobError] = useState("");
+  const [studentId, setStudentId] = useState("");
+  const [studentIdError, setStudentIdError] = useState("");
+  const [showArticle, setShowArticle] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -69,6 +74,25 @@ export default function Onboarding() {
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setStage("id");
+  };
+
+  const handleStudentIdNext = () => {
+    setStudentIdError("");
+    const trimmed = studentId.trim();
+    if (trimmed.length < 4) {
+      setStudentIdError("Enter a valid ID (at least 4 characters)");
+      return;
+    }
+    if (trimmed.length > 20) {
+      setStudentIdError("ID must be 20 characters or fewer");
+      return;
+    }
+    if (!/^[a-zA-Z0-9\-/]+$/.test(trimmed)) {
+      setStudentIdError("Use only letters, numbers, - or /");
+      return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setStage("quiz");
   };
 
@@ -103,6 +127,7 @@ export default function Onboarding() {
       updateProfile({
         name: name || "Player",
         dob,
+        studentId: studentId.trim() || undefined,
         level,
         quizScore: finalScore,
         onboardingDone: true,
@@ -235,6 +260,55 @@ export default function Onboarding() {
         </Animated.View>
       )}
 
+      {stage === "id" && (
+        <Animated.View entering={FadeInDown} style={styles.center}>
+          <View style={styles.ageIconWrap}>
+            <Text style={styles.ageEmoji}>🪪</Text>
+          </View>
+          <Text style={styles.questionHeader}>Verify Your Identity</Text>
+          <Text style={styles.questionSub}>
+            Enter your School Roll No. or Student ID to complete verification
+          </Text>
+          <TextInput
+            style={[styles.input, studentIdError ? styles.inputError : null]}
+            value={studentId}
+            onChangeText={(t) => { setStudentId(t); setStudentIdError(""); }}
+            placeholder="e.g. DPS-2024-1847"
+            placeholderTextColor={colors.light.mutedForeground}
+            maxLength={20}
+            autoCapitalize="characters"
+            autoFocus
+          />
+          {studentIdError ? (
+            <View style={styles.errorRow}>
+              <Feather name="alert-circle" size={14} color={colors.light.coral} />
+              <Text style={styles.errorText}>{studentIdError}</Text>
+            </View>
+          ) : null}
+          <View style={styles.idInfoBox}>
+            <View style={styles.idInfoRow}>
+              <Feather name="lock" size={13} color={colors.light.neonGreen} />
+              <Text style={styles.idInfoText}>Stored only on your device — never shared</Text>
+            </View>
+            <View style={styles.idInfoRow}>
+              <Feather name="shield" size={13} color={colors.light.cyan} />
+              <Text style={styles.idInfoText}>Used for parent report identification only</Text>
+            </View>
+            <View style={styles.idInfoRow}>
+              <Feather name="info" size={13} color={colors.light.mutedForeground} />
+              <Text style={styles.idInfoText}>No real verification — 100% simulation</Text>
+            </View>
+          </View>
+          <Pressable
+            style={[styles.primaryBtn, !studentId && styles.btnDisabled]}
+            onPress={handleStudentIdNext}
+          >
+            <Text style={styles.primaryBtnText}>Verify & Continue</Text>
+            <Feather name="check" size={18} color="#fff" />
+          </Pressable>
+        </Animated.View>
+      )}
+
       {stage === "quiz" && (
         <ScrollView
           contentContainerStyle={styles.quizContainer}
@@ -331,13 +405,23 @@ export default function Onboarding() {
           </Text>
           <Pressable
             style={styles.primaryBtn}
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => setShowArticle(true)}
           >
-            <Text style={styles.primaryBtnText}>Start Playing</Text>
-            <Feather name="play" size={18} color="#fff" />
+            <Text style={styles.primaryBtnText}>Read Today's Lesson →</Text>
+            <Feather name="book-open" size={18} color="#fff" />
           </Pressable>
         </Animated.View>
       )}
+
+      <ArticleModal
+        visible={showArticle}
+        article={getArticleByTrigger("onboarding") ?? null}
+        doneLabel="I'm ready — Let's Play! 🚀"
+        onDone={() => {
+          setShowArticle(false);
+          router.replace("/(tabs)");
+        }}
+      />
     </View>
   );
 }
@@ -650,5 +734,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.light.cyan,
     fontFamily: "Inter_500Medium",
+  },
+  idInfoBox: {
+    backgroundColor: colors.light.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 8,
+    width: "100%",
+    borderWidth: 1,
+    borderColor: colors.light.border,
+  },
+  idInfoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  idInfoText: {
+    fontSize: 12,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
   },
 });

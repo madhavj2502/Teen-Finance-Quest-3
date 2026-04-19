@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { BankConnectModal } from "@/components/BankConnectModal";
+import { ParentReportModal } from "@/components/ParentReportModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import colors from "@/constants/colors";
@@ -29,9 +30,10 @@ type ProfileTab = "profile" | "leaderboard" | "badges";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, scenarioHistory, resetApp } = useApp();
+  const { profile, scenarioHistory, resetApp, isBirthdayMonth } = useApp();
   const [activeTab, setActiveTab] = useState<ProfileTab>("profile");
   const [showBank, setShowBank] = useState(false);
+  const [showParentReport, setShowParentReport] = useState(false);
 
   const topPaddingTotal = insets.top + TOP_INSET + 16;
   const bottomPaddingTotal = insets.bottom + BOTTOM_INSET + 16;
@@ -75,6 +77,12 @@ export default function ProfileScreen() {
   return (
     <>
       <BankConnectModal visible={showBank} onClose={() => setShowBank(false)} />
+      <ParentReportModal
+        visible={showParentReport}
+        onClose={() => setShowParentReport(false)}
+        profile={profile}
+        scenarioHistory={scenarioHistory}
+      />
       <ScrollView
         style={styles.container}
         contentContainerStyle={[
@@ -102,6 +110,40 @@ export default function ProfileScreen() {
 
       <Animated.View entering={FadeInDown.delay(50)}>
         <XPBar xp={profile.xp} level={profile.level} />
+      </Animated.View>
+
+      {/* Birthday Month Banner */}
+      {isBirthdayMonth && (
+        <Animated.View entering={FadeInDown.delay(60)} style={styles.birthdayBanner}>
+          <Text style={styles.birthdayEmoji}>🎂</Text>
+          <View style={styles.birthdayTextCol}>
+            <Text style={styles.birthdayTitle}>Happy Birthday Month, {profile.name.split(" ")[0]}!</Text>
+            <Text style={styles.birthdaySub}>+20 bonus coins have been added to your wallet</Text>
+          </View>
+          <Text style={styles.birthdayCoins}>+20 🪙</Text>
+        </Animated.View>
+      )}
+
+      {/* Parent Report Button */}
+      <Animated.View entering={FadeInDown.delay(70)}>
+        <Pressable
+          style={styles.parentReportBtn}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setShowParentReport(true);
+          }}
+        >
+          <View style={styles.parentReportLeft}>
+            <View style={styles.parentReportIcon}>
+              <Feather name="users" size={18} color={colors.light.primary} />
+            </View>
+            <View>
+              <Text style={styles.parentReportTitle}>Parent Monthly Report</Text>
+              <Text style={styles.parentReportSub}>View this month's progress</Text>
+            </View>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.light.mutedForeground} />
+        </Pressable>
       </Animated.View>
 
       {/* Bank Account Card */}
@@ -498,6 +540,67 @@ const styles = StyleSheet.create({
     color: colors.light.destructive,
     fontFamily: "Inter_500Medium",
     fontSize: 13,
+  },
+  birthdayBanner: {
+    backgroundColor: colors.light.gold + "22",
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: colors.light.gold + "66",
+  },
+  birthdayEmoji: { fontSize: 28 },
+  birthdayTextCol: { flex: 1, gap: 2 },
+  birthdayTitle: {
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.gold,
+  },
+  birthdaySub: {
+    fontSize: 12,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
+  },
+  birthdayCoins: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.gold,
+  },
+  parentReportBtn: {
+    backgroundColor: colors.light.card,
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: colors.light.border,
+  },
+  parentReportLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  parentReportIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.light.primary + "22",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  parentReportTitle: {
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    color: colors.light.foreground,
+  },
+  parentReportSub: {
+    fontSize: 12,
+    color: colors.light.mutedForeground,
+    fontFamily: "Inter_400Regular",
   },
   boardSub: {
     fontSize: 13,

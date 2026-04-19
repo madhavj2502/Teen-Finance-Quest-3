@@ -21,6 +21,8 @@ import { SCENARIOS, CATEGORIES } from "@/data/scenarios";
 import { CHALLENGES, Challenge } from "@/data/challenges";
 import { SpinWheel } from "@/components/SpinWheel";
 import { LevelUpModal } from "@/components/LevelUpModal";
+import { ArticleModal } from "@/components/ArticleModal";
+import { getArticleById } from "@/data/articles";
 
 const TOP_INSET = Platform.OS === "web" ? 67 : 0;
 const BOTTOM_INSET = Platform.OS === "web" ? 84 : 0;
@@ -88,7 +90,7 @@ function getChallengeProgress(
 
 export default function PlayScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, scenarioHistory, addCoins, addXP, completeChallenge, levelUpPending, clearLevelUp } = useApp();
+  const { profile, scenarioHistory, addCoins, addXP, completeChallenge, levelUpPending, clearLevelUp, articlePending, clearArticle } = useApp();
   const [activeTab, setActiveTab] = useState<PlayTab>("path");
   const [spunToday, setSpunToday] = useState(false);
 
@@ -136,6 +138,12 @@ export default function PlayScreen() {
         visible={!!levelUpPending}
         newLevel={levelUpPending ?? "intermediate"}
         onClose={clearLevelUp}
+      />
+      <ArticleModal
+        visible={!!articlePending}
+        article={articlePending ? (getArticleById(articlePending) ?? null) : null}
+        doneLabel="Awesome! Back to playing"
+        onDone={clearArticle}
       />
 
       <ScrollView

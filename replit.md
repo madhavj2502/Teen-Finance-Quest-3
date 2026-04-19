@@ -19,15 +19,21 @@ pnpm workspace monorepo using TypeScript. Contains the Rali financial literacy m
 
 ## Artifacts
 
-### Rali (`artifacts/rali`)
+### Rali / MONEY Buddy (`artifacts/rali`)
 - **Type**: Expo mobile app
-- **Purpose**: Gamified financial literacy for Indian teenagers (ages 14-18)
+- **Purpose**: Gamified financial literacy for Indian teenagers (ages 10-25)
 - **Key Features**:
-  - Onboarding quiz — assigns Beginner / Intermediate / Advanced level
-  - Daily financial scenarios with Indian context (UPI, food delivery, BGMI, pocket money)
+  - Onboarding: Welcome → Name → DOB/Age → Student ID verify → 20-Q Quiz → Result → Article → App
+  - Daily financial scenarios (22 total) with Indian context (UPI, food delivery, BGMI, pocket money)
   - Money Time Travel — see how decisions impact wealth over 1/5/10 years
   - Gamification — XP, coins, streaks, spin-the-wheel, daily challenges
+  - Auto-challenge completion — criteria tracked from scenarioHistory, no manual "Mark Complete"
+  - Every 100 XP milestone → +5 coins; birthday month → +20 coins (once/year)
+  - Financial literacy articles — shown after onboarding quiz and after each level-up
   - Leaderboard — compete with friends
+  - Parent Monthly Report — shows monthly scenarios, smart/impulsive split, XP, grade
+  - Simulated bank account integration (SBI/HDFC/ICICI/etc.)
+  - Level system: Beginner (0 XP) → Smart Spender (1000 XP) → Finance Pro (2500 XP)
   - Dashboard — spending vs saving, category breakdown, weekly insights
   - Badges system
   - Dark, Gen-Z aesthetic (purple/neon green palette)

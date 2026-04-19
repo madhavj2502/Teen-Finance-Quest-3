@@ -19,6 +19,8 @@ export interface BankAccount {
 export interface UserProfile {
   name: string;
   dob?: string;
+  studentId?: string;
+  lastBirthdayBonusYear?: number;
   level: UserLevel;
   xp: number;
   coins: number;
@@ -58,11 +60,21 @@ export const LEVEL_XP_MAX = {
   advanced: 5000,
 };
 
+// Map level to article ID shown after level-up
+const LEVEL_ARTICLE: Record<UserLevel, string | null> = {
+  beginner: null,
+  intermediate: "art_budget_india",
+  advanced: "art_invest_vs_trade",
+};
+
 interface AppContextType {
   profile: UserProfile;
   scenarioHistory: ScenarioResult[];
   levelUpPending: UserLevel | null;
   clearLevelUp: () => void;
+  articlePending: string | null;
+  clearArticle: () => void;
+  isBirthdayMonth: boolean;
   updateProfile: (updates: Partial<UserProfile>) => void;
   addScenarioResult: (result: ScenarioResult) => void;
   addXP: (amount: number) => UserLevel | null;
@@ -110,16 +122,25 @@ function computeLevel(xp: number): UserLevel {
   return "beginner";
 }
 
+function checkBirthdayMonth(dob: string | undefined): boolean {
+  if (!dob) return false;
+  const parts = dob.split("/");
+  if (parts.length !== 3) return false;
+  const birthMonth = parseInt(parts[1]);
+  const currentMonth = new Date().getMonth() + 1;
+  return birthMonth === currentMonth;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [scenarioHistory, setScenarioHistory] = useState<ScenarioResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [levelUpPending, setLevelUpPending] = useState<UserLevel | null>(null);
+  const [articlePending, setArticlePending] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        // Try new key first, fall back to old key for migration
         let profileData = await AsyncStorage.getItem(STORAGE_KEY);
         if (!profileData) {
           profileData = await AsyncStorage.getItem("rali_profile_v2");
@@ -128,9 +149,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const historyData = await AsyncStorage.getItem(HISTORY_KEY);
 
         if (profileData) {
-          const parsed = JSON.parse(profileData);
+          const parsed: UserProfile = JSON.parse(profileData);
           if (!parsed.completedChallenges) parsed.completedChallenges = [];
           if (!parsed.bank) parsed.bank = DEFAULT_BANK;
+
+          // Birthday month bonus — +20 coins once per year
+          if (parsed.dob && checkBirthdayMonth(parsed.dob)) {
+            const currentYear = new Date().getFullYear();
+            if (parsed.lastBirthdayBonusYear !== currentYear) {
+              parsed.coins = (parsed.coins ?? 0) + 20;
+              parsed.lastBirthdayBonusYear = currentYear;
+              // Save immediately
+              await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
+          }
+
           setProfile(parsed);
         }
         if (historyData) setScenarioHistory(JSON.parse(historyData));
@@ -148,7 +181,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(h));
   }, []);
 
-  const clearLevelUp = useCallback(() => setLevelUpPending(null), []);
+  const clearLevelUp = useCallback(() => {
+    setLevelUpPending((prev) => {
+      if (prev) {
+        const articleId = LEVEL_ARTICLE[prev];
+        if (articleId) setArticlePending(articleId);
+      }
+      return null;
+    });
+  }, []);
+
+  const clearArticle = useCallback(() => setArticlePending(null), []);
 
   const updateProfile = useCallback(
     (updates: Partial<UserProfile>) => {
@@ -183,7 +226,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           leveledUpTo = newLevel;
           setLevelUpPending(newLevel);
         }
-        // Every 100 XP milestone crossed → +5 coins (monthly pocket money bonus)
+        // Every 100 XP milestone → +5 coins
         const oldMilestone = Math.floor(prev.xp / 100);
         const newMilestone = Math.floor(newXP / 100);
         const bonusCoins = (newMilestone - oldMilestone) * 5;
@@ -270,7 +313,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProfile(DEFAULT_PROFILE);
     setScenarioHistory([]);
     setLevelUpPending(null);
+    setArticlePending(null);
   }, []);
+
+  const isBirthdayMonth = checkBirthdayMonth(profile.dob);
 
   return (
     <AppContext.Provider
@@ -279,6 +325,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         scenarioHistory,
         levelUpPending,
         clearLevelUp,
+        articlePending,
+        clearArticle,
+        isBirthdayMonth,
         updateProfile,
         addScenarioResult,
         addXP,

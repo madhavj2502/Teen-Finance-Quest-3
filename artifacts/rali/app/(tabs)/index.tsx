@@ -23,6 +23,8 @@ import { getLevelLabel } from "@/data/quiz";
 import { CoinBadge } from "@/components/CoinBadge";
 import { StreakBadge } from "@/components/StreakBadge";
 import { LevelUpModal } from "@/components/LevelUpModal";
+import { ArticleModal } from "@/components/ArticleModal";
+import { getArticleById } from "@/data/articles";
 
 const TOP_INSET = Platform.OS === "web" ? 67 : 0;
 const BOTTOM_INSET = Platform.OS === "web" ? 84 : 0;
@@ -35,7 +37,7 @@ const LEVEL_CONFIG = {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, scenarioHistory, levelUpPending, clearLevelUp } = useApp();
+  const { profile, scenarioHistory, levelUpPending, clearLevelUp, articlePending, clearArticle } = useApp();
 
   const lvlConfig = LEVEL_CONFIG[profile.level];
   const xpMin = LEVEL_THRESHOLDS[profile.level];
@@ -62,6 +64,12 @@ export default function HomeScreen() {
         visible={!!levelUpPending}
         newLevel={levelUpPending ?? "intermediate"}
         onClose={clearLevelUp}
+      />
+      <ArticleModal
+        visible={!!articlePending}
+        article={articlePending ? (getArticleById(articlePending) ?? null) : null}
+        doneLabel="Awesome! Let's keep going"
+        onDone={clearArticle}
       />
 
       <ScrollView
