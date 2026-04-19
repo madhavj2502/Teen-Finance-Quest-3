@@ -289,6 +289,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
+    backgroundColor: "#090D28",
   },
   greeting: {
     fontSize: 20,
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
   },
   challengePreviewDone: {
     borderColor: colors.light.neonGreen + "66",
-    backgroundColor: "#1a2d1a",
+    backgroundColor: "#121840",
   },
   challengeCheck: {
     width: 36,
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
   },
   scenarioCardDone: {
     borderColor: colors.light.neonGreen + "66",
-    backgroundColor: "#1a2d1a",
+    backgroundColor: "#121840",
   },
   scenarioIconWrap: {
     width: 48,
@@ -504,7 +505,7 @@ const styles = StyleSheet.create({
   },
   donePillText: {
     fontSize: 11,
-    color: "#0f2200",
+    color: "#040613",
     fontFamily: "Inter_700Bold",
   },
   xpPill: {

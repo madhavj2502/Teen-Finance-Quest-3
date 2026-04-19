@@ -597,7 +597,7 @@ const styles = StyleSheet.create({
   challengeCardDone: {
     borderColor: colors.light.neonGreen + "66",
     borderBottomColor: "#1a401a",
-    backgroundColor: "#1a2d1a",
+    backgroundColor: "#121840",
   },
   challengeIconCol: {
     width: 50,
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
   },
   completedBadgeText: {
     fontSize: 11,
-    color: "#0f2200",
+    color: "#040613",
     fontFamily: "Inter_700Bold",
   },
   challengeDesc: {

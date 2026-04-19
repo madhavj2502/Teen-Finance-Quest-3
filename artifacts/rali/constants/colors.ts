@@ -1,47 +1,47 @@
-// Money Buddy design tokens — vibrant, fun, financial literacy theme
+// Money Buddy design tokens — cool navy/indigo theme with vibrant accents
 const colors = {
   light: {
-    text: "#0f1a0f",
+    text: "#0a0e28",
     tint: "#28C76F",
 
-    background: "#0B1B12",
-    foreground: "#F5FFF8",
+    background: "#090D28",
+    foreground: "#EEF2FF",
 
-    card: "#162D1E",
-    cardForeground: "#F5FFF8",
+    card: "#111535",
+    cardForeground: "#EEF2FF",
 
     primary: "#28C76F",
     primaryForeground: "#ffffff",
 
-    secondary: "#0F2218",
-    secondaryForeground: "#C8EDD5",
+    secondary: "#0C103A",
+    secondaryForeground: "#BDC8FF",
 
-    muted: "#162D1E",
-    mutedForeground: "#C0E8CE",
+    muted: "#111535",
+    mutedForeground: "#BDC8FF",
 
     accent: "#F5C842",
-    accentForeground: "#0f1a0f",
+    accentForeground: "#0a0e28",
 
     destructive: "#ef4444",
     destructiveForeground: "#ffffff",
 
-    border: "#2A5038",
-    input: "#2A5038",
+    border: "#1E2555",
+    input: "#1E2555",
 
     // Money Buddy brand palette
-    neonGreen: "#2EE076",   // bright bill green
+    neonGreen: "#2EE076",
     neonPurple: "#9B6DFF",
-    gold: "#F5C842",        // golden coin
+    gold: "#F5C842",
     coral: "#FF5252",
-    cyan: "#1DD9A0",        // teal accent
+    cyan: "#38D9F5",
     orange: "#FF9600",
     pink: "#FF6FC8",
-    surface: "#162D1E",
-    surface2: "#1C3C27",
-    surface3: "#224630",
+    surface: "#111535",
+    surface2: "#172044",
+    surface3: "#1C2850",
 
     // Card bottom border (3D shadow effect)
-    cardShadow: "#040D07",
+    cardShadow: "#04061A",
   },
 
   radius: 16,

@@ -460,6 +460,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     marginBottom: -4,
+    backgroundColor: "#090D28",
   },
   logoImage: {
     width: 300,
@@ -511,7 +512,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 15,
-    color: "#D4F0DD",
+    color: "#BDC8FF",
     textAlign: "center",
     lineHeight: 23,
     fontFamily: "Inter_400Regular",

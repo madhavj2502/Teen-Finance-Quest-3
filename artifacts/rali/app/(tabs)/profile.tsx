@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   },
   bankCardConnected: {
     borderColor: colors.light.neonGreen + "66",
-    backgroundColor: "#1a2d1a",
+    backgroundColor: "#121840",
   },
   bankCardLeft: {
     flexDirection: "row",
