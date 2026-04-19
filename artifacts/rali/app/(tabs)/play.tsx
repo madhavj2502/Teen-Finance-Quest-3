@@ -37,8 +37,8 @@ const ADVANCED_SCENARIOS = SCENARIOS.filter((s) => s.level === "advanced");
 const UNIT_CONFIG = {
   beginner: {
     color: colors.light.neonGreen,
-    bgColor: "#58CC0222",
-    borderColor: "#58CC02",
+    bgColor: colors.light.neonGreen + "22",
+    borderColor: colors.light.neonGreen,
     label: "Unit 1",
     title: "Money Basics",
     subtitle: "Food, UPI & everyday decisions",
@@ -46,8 +46,8 @@ const UNIT_CONFIG = {
   },
   intermediate: {
     color: colors.light.cyan,
-    bgColor: "#1CB0F622",
-    borderColor: "#1CB0F6",
+    bgColor: colors.light.cyan + "22",
+    borderColor: colors.light.cyan,
     label: "Unit 2",
     title: "Smart Spender",
     subtitle: "Shopping, habits & subscriptions",
@@ -55,8 +55,8 @@ const UNIT_CONFIG = {
   },
   advanced: {
     color: colors.light.gold,
-    bgColor: "#FFD70022",
-    borderColor: "#FFD700",
+    bgColor: colors.light.gold + "22",
+    borderColor: colors.light.gold,
     label: "Unit 3",
     title: "Finance Pro",
     subtitle: "Investing, trading & side hustles",

@@ -36,7 +36,8 @@ pnpm workspace monorepo using TypeScript. Contains the Rali financial literacy m
   - Level system: Beginner (0 XP) → Smart Spender (1000 XP) → Finance Pro (2500 XP)
   - Dashboard — spending vs saving, category breakdown, weekly insights
   - Badges system
-  - Dark, Gen-Z aesthetic (purple/neon green palette)
+  - Dark, Gen-Z aesthetic (Money Buddy green/gold palette — forest green background, neon green brand, gold coin accents)
+  - Money Buddy logo integrated on welcome screen and home header (transparent PNG, no background)
 - **Persistence**: AsyncStorage (no backend needed)
 - **Screens**: Onboarding, Home, Play, Scenarios, Dashboard, Profile
 

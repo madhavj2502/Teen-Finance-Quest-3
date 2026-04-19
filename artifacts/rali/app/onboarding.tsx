@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -151,15 +152,13 @@ export default function Onboarding() {
     >
       {stage === "welcome" && (
         <Animated.View entering={FadeInUp} style={styles.center}>
-          {/* Logo */}
+          {/* Logo image */}
           <View style={styles.logoWrap}>
-            <View style={styles.logoCircle}>
-              <Text style={styles.logoRupee}>💰</Text>
-            </View>
-            <View style={styles.logoTextRow}>
-              <Text style={styles.logoMoney}>MONEY</Text>
-              <Text style={styles.logoBuddy}>Buddy</Text>
-            </View>
+            <Image
+              source={require("../assets/images/money_buddy_logo_nobg.png")}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
           </View>
 
           <Text style={styles.tagline}>
@@ -452,35 +451,11 @@ const styles = StyleSheet.create({
   },
   logoWrap: {
     alignItems: "center",
-    gap: 10,
     marginBottom: 4,
   },
-  logoCircle: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: colors.light.neonGreen + "22",
-    borderWidth: 3,
-    borderColor: colors.light.neonGreen,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoRupee: { fontSize: 44 },
-  logoTextRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 6,
-  },
-  logoMoney: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    color: colors.light.foreground,
-    letterSpacing: 2,
-  },
-  logoBuddy: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    color: colors.light.neonGreen,
+  logoImage: {
+    width: 240,
+    height: 200,
   },
   uspRow: {
     flexDirection: "row",
@@ -502,17 +477,19 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
   tagline: {
-    fontSize: 17,
+    fontSize: 18,
     color: colors.light.neonGreen,
     fontFamily: "Inter_700Bold",
     textAlign: "center",
+    letterSpacing: 0.2,
   },
   description: {
     fontSize: 15,
     color: colors.light.mutedForeground,
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: 23,
     fontFamily: "Inter_400Regular",
+    paddingHorizontal: 4,
   },
   disclaimer: {
     flexDirection: "row",
@@ -530,13 +507,20 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     backgroundColor: colors.light.primary,
-    paddingHorizontal: 32,
-    paddingVertical: 16,
+    paddingHorizontal: 36,
+    paddingVertical: 17,
     borderRadius: 30,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     marginTop: 8,
+    borderBottomWidth: 4,
+    borderBottomColor: "#1A8A4A",
+    shadowColor: colors.light.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 6,
   },
   btnDisabled: {
     opacity: 0.5,
@@ -545,6 +529,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontFamily: "Inter_700Bold",
     fontSize: 17,
+    letterSpacing: 0.3,
   },
   questionHeader: {
     fontSize: 26,

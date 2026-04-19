@@ -1,47 +1,47 @@
-// Rali design tokens — Duolingo-inspired vibrant dark theme
+// Money Buddy design tokens — vibrant, fun, financial literacy theme
 const colors = {
   light: {
-    text: "#0f0f1a",
-    tint: "#7C3AED",
+    text: "#0f1a0f",
+    tint: "#28C76F",
 
-    background: "#111128",
-    foreground: "#f0f0ff",
+    background: "#0B1B12",
+    foreground: "#F0FFF4",
 
-    card: "#1c1c3a",
-    cardForeground: "#f0f0ff",
+    card: "#142B1C",
+    cardForeground: "#F0FFF4",
 
-    primary: "#7C3AED",
+    primary: "#28C76F",
     primaryForeground: "#ffffff",
 
-    secondary: "#16213e",
-    secondaryForeground: "#a0a0c0",
+    secondary: "#0F2218",
+    secondaryForeground: "#A7D9B8",
 
-    muted: "#1c1c3a",
-    mutedForeground: "#7070a0",
+    muted: "#142B1C",
+    mutedForeground: "#6EA882",
 
-    accent: "#00d4aa",
-    accentForeground: "#0f0f1a",
+    accent: "#F5C842",
+    accentForeground: "#0f1a0f",
 
     destructive: "#ef4444",
     destructiveForeground: "#ffffff",
 
-    border: "#2c2c54",
-    input: "#2c2c54",
+    border: "#1E4029",
+    input: "#1E4029",
 
-    // Rali brand palette
-    neonGreen: "#58CC02",   // Duolingo green
-    neonPurple: "#7C3AED",
-    gold: "#FFD700",
-    coral: "#FF4B4B",       // Duolingo red
-    cyan: "#1CB0F6",        // Duolingo blue
-    orange: "#FF9600",      // Duolingo orange
-    pink: "#CE82FF",
-    surface: "#1c1c3a",
-    surface2: "#252550",
-    surface3: "#2e2e60",
+    // Money Buddy brand palette
+    neonGreen: "#2EE076",   // bright bill green
+    neonPurple: "#9B6DFF",
+    gold: "#F5C842",        // golden coin
+    coral: "#FF5252",
+    cyan: "#1DD9A0",        // teal accent
+    orange: "#FF9600",
+    pink: "#FF6FC8",
+    surface: "#142B1C",
+    surface2: "#1A3824",
+    surface3: "#20442C",
 
-    // Duolingo-style card bottom border (3D shadow effect)
-    cardShadow: "#0a0a20",
+    // Card bottom border (3D shadow effect)
+    cardShadow: "#051008",
   },
 
   radius: 16,

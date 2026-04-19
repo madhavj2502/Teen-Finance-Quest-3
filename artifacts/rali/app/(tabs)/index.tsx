@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React from "react";
 import {
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -82,11 +83,18 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <Animated.View entering={FadeInDown.delay(0)} style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hi, {profile.name}!</Text>
-            <Text style={[styles.levelLabel, { color: lvlConfig.color }]}>
-              {getLevelLabel(profile.level)}
-            </Text>
+          <View style={styles.headerLeft}>
+            <Image
+              source={require("../../assets/images/money_buddy_logo_nobg.png")}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
+            <View>
+              <Text style={styles.greeting}>Hi, {profile.name}! 👋</Text>
+              <Text style={[styles.levelLabel, { color: lvlConfig.color }]}>
+                {getLevelLabel(profile.level)}
+              </Text>
+            </View>
           </View>
           <View style={styles.headerRight}>
             <StreakBadge streak={profile.streak} />
@@ -272,13 +280,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  headerLogo: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+  },
   greeting: {
-    fontSize: 26,
+    fontSize: 20,
     fontFamily: "Inter_700Bold",
     color: colors.light.foreground,
   },
   levelLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
     marginTop: 2,
   },
@@ -292,11 +310,11 @@ const styles = StyleSheet.create({
   xpCard: {
     backgroundColor: colors.light.card,
     borderRadius: 20,
-    padding: 16,
+    padding: 18,
     gap: 10,
     borderWidth: 2,
-    borderColor: colors.light.border,
-    borderBottomWidth: 4,
+    borderColor: colors.light.neonGreen + "44",
+    borderBottomWidth: 5,
     borderBottomColor: colors.light.cardShadow,
   },
   xpCardHeader: {
