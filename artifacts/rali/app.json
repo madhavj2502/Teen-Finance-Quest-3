@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "MONEY Buddy",
-    "slug": "rali",
+    "name": "Money Buddy",
+    "slug": "moneybuddy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "rali",
+    "scheme": "moneybuddy",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
@@ -14,11 +14,14 @@
       "backgroundColor": "#0f0f1a"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.moneybuddy.app"
     },
-    "android": {},
+    "android": {
+      "package": "com.moneybuddy.app"
+    },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       [
